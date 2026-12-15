@@ -1,181 +1,127 @@
-# ReChorus Generative CTR (`rechorus-generative-ctr`)
+# 何时生成胜于交互？点击率预测中监督式特征生成的跨骨干实证与字段效用分析
 
-ICML 2025 论文 [From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models](https://proceedings.mlr.press/v267/yin25c.html) 在 ReChorus 框架下的完整复现与扩展分析。
+> **When Does Feature Generation Beat Feature Interaction?**
+> Reproduction, Cross-Backbone Benchmark, Field-Utility Counterfactual Analysis, and Adaptive Gating of *From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models* (ICML 2025) on top of the ReChorus CTR framework.
 
-本项目在 **MovieLens-1M**（`ML_1MCTR`）与 **MIND-Large**（`MINDCTR`）两套框架 CTR 划分上，系统对比三类基线（`FM`、`DeepFM`、`DCNv2`）、论文式非对称 FM 解码（`SFGPaperFM`）、对称生成嵌入替换变体（`SFGFM`、`SFGDeepFM`、`SFGDCNv2`），并进一步开展逐字段反事实消融、表示有效秩/相关性几何诊断，以及逐样本逐字段轻量门控原型（`UtilitySFG*`）探索（全部 3 个随机种子 `0, 1, 2` 独立运行）。
+[![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](./LICENSE)
+[![Python 3.10](https://img.shields.io/badge/Python-3.10-5E8185.svg)](./requirements.txt)
+[![Paper: ICML 2025](https://img.shields.io/badge/ICML%202025-PMLR%20v267-C69C72.svg)](https://proceedings.mlr.press/v267/yin25c.html)
 
-### 快速导航
-
-- **文档与报告**：[完整复现与运行指南](docs/SFG_Reproduction.md) · [课程报告正文（含 6 张分析图）](docs/SFG_Course_Report.md)
-- **核心模型代码**：[SFG 与门控核心实现](src/models/context/SFG.py) · [论文式非对称 FM](src/models/context/SFGPaperFM.py)
-- **实验汇总数据**：[主实验汇总 (3 种子)](results/sfg_analysis/sfg_ctr_aggregate.csv) · [逐字段反事实消融](results/sfg_analysis/field_generation_ablation_summary.csv) · [表示几何有效秩诊断](results/sfg_analysis/representation_metrics_summary.csv) · [轻量门控成对对比](results/sfg_analysis/utility_sfg_paired_comparison.csv)
-- **图表与报告导出**：`python scripts/plot_sfg_report_figures.py` · `python scripts/render_sfg_course_report.py`
-
-### 核心结果一览（Test AUC ↑ / Test LogLoss ↓，3 种子均值）
-
-| 模型 | ML-1M AUC ↑ | ML-1M LogLoss ↓ | MIND-Large AUC ↑ | MIND-Large LogLoss ↓ |
-| --- | :---: | :---: | :---: | :---: |
-| `FM` | 0.7637 ± 0.0034 | 0.8882 ± 0.0311 | 0.6270 ± 0.0062 | 0.1880 ± 0.0270 |
-| `DeepFM` | 0.7757 ± 0.0071 | 0.6257 ± 0.0125 | 0.6281 ± 0.0030 | 0.1976 ± 0.0027 |
-| `DCNv2` | 0.7904 ± 0.0030 | 0.5676 ± 0.0205 | 0.6289 ± 0.0037 | 0.1649 ± 0.0019 |
-| `SFGPaperFM` | 0.7780 ± 0.0040 | 0.6324 ± 0.0319 | 0.6127 ± 0.0077 | 0.1829 ± 0.0051 |
-| `SFGFM` | 0.7886 ± 0.0049 | 0.5777 ± 0.0082 | **0.6394 ± 0.0009** | **0.1562 ± 0.0002** |
-| `SFGDeepFM` | 0.7894 ± 0.0040 | 0.5805 ± 0.0385 | 0.6203 ± 0.0069 | 0.1752 ± 0.0051 |
-| `SFGDCNv2` | 0.7854 ± 0.0085 | 0.5578 ± 0.0049 | 0.6174 ± 0.0038 | 0.1637 ± 0.0011 |
-| `UtilitySFGDCNv2` | **0.7906 ± 0.0021** | **0.5563 ± 0.0143** | 0.6275 ± 0.0045 | 0.1677 ± 0.0052 |
-
-下面保留 ReChorus 上游说明和引用。该项目使用上游 MIT 许可证；数据集、训练权重、运行日志与个人提交元数据均不包含在仓库中。
-
-![logo](./docs/_static/logo2.0.png)
 ---
 
-![PyPI - Python Version](https://img.shields.io/badge/pyhton-3.10-blue) 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-![GitHub repo size](https://img.shields.io/github/repo-size/THUwangcy/ReChorus) 
-[![arXiv](https://img.shields.io/badge/arXiv-ReChorus-%23B21B1B)](https://arxiv.org/abs/2405.18058)
+## 1. 研究背景与核心贡献
 
+传统点击率（CTR）预测模型依赖静态字段嵌入之间的显式或隐式特征交互（FM、DeepFM、DCNv2）。ICML 2025 论文 *From Feature Interaction to Feature Generation*［Yin et al.］提出了**监督式特征生成（Supervised Feature Generation, SFG）**范式：由全部原始字段生成语境化表示并与目标嵌入配对解码，全程由点击损失端到端监督。
 
-ReChorus2.0 is a modular and task-flexible PyTorch library for recommendation, especially for research purpose. It aims to provide researchers a flexible framework to implement various recommendation tasks, compare different algorithms, and adapt to diverse and highly-customized data inputs. We hope ReChorus2.0 can serve as a more convinient and user-friendly tool for researchers, so as to form a "Chorus" of recommendation tasks and algorithms.
+本项目在统一实验框架（ReChorus CTR 管线）下，在 **MovieLens-1M**（988K 训练样本）与 **MIND-Large**（83.4M 真实新闻曝光训练样本）上完成 **60 组 3 种子独立训练 + 18 个检查点逐字段反事实消融与几何诊断**，核心工作包括：
 
-The previous version of ReChorus can be found at [ReChorus1.0](https://github.com/THUwangcy/ReChorus/tree/ReChorus1.0)
+1. **论文复现与解码范式对照**：完整实现论文式非对称上三角解码（`SFGPaperFM`，前缀和线性加速）与统一生成器下的跨骨干对称替换变体（`SFGFM`、`SFGDeepFM`、`SFGDCNv2`），与同任务基线（`FM`、`DeepFM`、`DCNv2`）在相同超参数与 3 随机种子（`0, 1, 2`）下公平对照。
+2. **字段生成效用假说与表示坍缩诊断**：对 18 个已训练检查点执行逐字段反事实还原消融及 SVD 有效秩（Effective Rank）诊断，验证了不同字段生成效用的显著异质性（`Supported`），并揭示 MIND `SFGFM` 的二阶有效秩坍缩现象（`159.59 → 2.18`，二阶池化秩 `0.0`），反驳了「低相关或高有效秩必然提升 CTR」的简化归因。
+3. **轻量逐样本逐字段自适应门控原型（`UtilitySFG*`）**：仅引入 4,161 个跨字段共享门控参数，端到端融合原始与生成嵌入 $\tilde{e}_i = (1-\alpha_i)e_i + \alpha_i g_i$；完整 3/3 成对实验表明门控能有效修复受损的深层/交叉骨干（在 MovieLens 上 `UtilitySFGDCNv2` 取得全场最高 AUC 与最低 LogLoss），同时明确了其在纯生成已占优的 FM 上的失效边界。
 
-## What's New in ReChorus2.0:
+<p align="center">
+  <img src="docs/figures/fig1_sfg_paradigms.png" width="92%" alt="四种特征交互与生成建模范式结构对比" />
+</p>
 
-- **New Tasks**: Newly supporting the context-aware top-k recommendation and CTR prediction task. Newly supporting the Impression-based re-ranking task.
-- **New Models**: Adding Context-aware Recommenders and Impression-based Re-ranking Models. Listed below.
-- **New dataset format**: Supporting various contextual feature input. Customizing candidate item lists in training and evaluation. Supporting variable length positive and negative samples.
-- **Task Flexible**: Each model can serve for different tasks, and task switching is conveniently achieved by altering *model mode*.
-  
+---
 
-This framework is especially suitable for researchers to choose or implement desired experimental settings, and compare algorithms under the same setting. The characteristics of our framework can be summarized as follows:
+## 2. 核心实验结果（全部 3 种子均值 ± 样本标准差）
 
-- **Modular**: primary functions modularized into distinct components: runner, model, and reader, facilitating code comprehension and integration of new features.
-  
-- **Swift**: concentrate on your model design ***in a single file*** and implement new models quickly.
+| 模型类别 | 模型入口 | ML-1M Test AUC ↑ | ML-1M LogLoss ↓ | MIND Test AUC ↑ | MIND LogLoss ↓ |
+| --- | --- | :---: | :---: | :---: | :---: |
+| 原生基线 | `FM` | 0.7637 ± 0.0034 | 0.8882 ± 0.0311 | 0.6270 ± 0.0062 | 0.1880 ± 0.0270 |
+| 原生基线 | `DeepFM` | 0.7757 ± 0.0071 | 0.6257 ± 0.0125 | 0.6281 ± 0.0030 | 0.1976 ± 0.0027 |
+| 原生基线 | `DCNv2` | 0.7904 ± 0.0030 | 0.5676 ± 0.0205 | 0.6289 ± 0.0037 | 0.1649 ± 0.0019 |
+| 论文式非对称 | `SFGPaperFM` | 0.7780 ± 0.0040 | 0.6324 ± 0.0319 | 0.6127 ± 0.0077 | 0.1829 ± 0.0051 |
+| 对称替换 | `SFGFM` | 0.7886 ± 0.0049 | 0.5777 ± 0.0082 | **0.6394 ± 0.0009** | **0.1562 ± 0.0002** |
+| 对称替换 | `SFGDeepFM` | 0.7894 ± 0.0040 | 0.5805 ± 0.0385 | 0.6203 ± 0.0069 | 0.1752 ± 0.0051 |
+| 对称替换 | `SFGDCNv2` | 0.7854 ± 0.0085 | 0.5578 ± 0.0049 | 0.6174 ± 0.0038 | 0.1637 ± 0.0011 |
+| 轻量门控创新 | `UtilitySFGFM` | 0.7672 ± 0.0038 | 0.6655 ± 0.0988 | 0.6262 ± 0.0014 | 0.1762 ± 0.0010 |
+| 轻量门控创新 | `UtilitySFGDeepFM` | 0.7811 ± 0.0012 | 0.5774 ± 0.0198 | 0.6265 ± 0.0038 | 0.1785 ± 0.0039 |
+| 轻量门控创新 | `UtilitySFGDCNv2` | **0.7906 ± 0.0021** | **0.5563 ± 0.0143** | 0.6275 ± 0.0045 | 0.1677 ± 0.0052 |
 
-- **Efficient**: multi-thread batch preparation, special implementations for the evaluation, and around 90% GPU utilization during training for deep models.
+- **关键发现 1**：`SFGFM` 在两套数据上均大幅超越 `FM`（ML-1M **+0.0249 AUC / −0.3105 LogLoss**；MIND-Large **+0.0124 AUC / −0.0318 LogLoss**，为 MIND 全场最高），而论文式非对称 `SFGPaperFM` 在 ML-1M 上获益（+0.0143 AUC）却在 MIND 上低于 `FM`（−0.0143 AUC）。
+- **关键发现 2**：逐字段反事实消融证实字段生成效用存在显著异质性（如 MIND `SFGDCNv2` 中 `item_id` 受益于生成，而 `i_subcategory_c` 还原为原始嵌入后三组种子一致提升 +0.0066 AUC）。
+- **关键发现 3**：在无门控 SFG 造成排序下降的深层/交叉骨干上，`UtilitySFG` 显著拉回 AUC（MIND `DCNv2` **+0.0101**、MIND `DeepFM` **+0.0061**、ML `DCNv2` **+0.0052** 并超越原基线拿下 MovieLens 全场最优）。
 
-- **Flexible**: implement new readers or runners for different datasets and experimental settings, and each model can be assigned with specific helpers.
+<p align="center">
+  <img src="docs/figures/fig2_main_benchmark.png" width="92%" alt="主实验跨数据集表现对比" />
+</p>
 
-## Structure
+---
 
-Generally, ReChorus decomposes the whole process into three modules:
+## 3. 项目文件结构（核心新增模块）
 
-- [Reader](https://github.com/THUwangcy/ReChorus/tree/master/src/helpers/BaseReader.py): read dataset into DataFrame and append necessary information to each instance
-- [Runner](https://github.com/THUwangcy/ReChorus/tree/master/src/helpers/BaseRunner.py): control the training process and model evaluation, including evaluation metrics.
-- [Model](https://github.com/THUwangcy/ReChorus/tree/master/src/models/BaseModel.py): define how to generate output (predicted labels or ranking scores) and prepare batches.
-
-![logo](./docs/_static/module_new.png)
-
-## Requirements & Getting Started
-See in the doc for [Requirements & Getting Started](https://github.com/THUwangcy/ReChorus/tree/master/docs/Getting_Started.md).
-
-## Tasks & Settings
-
-The tasks & settings are listed below
-
-<table>
-<tr><th> Tasks </th><th> Runner </th><th> Metrics </th><th> Loss Functions</th><th> Reader </th><th> BaseModel </th><th> Models</th><th> Model Modes </th></tr>
-<tr><td rowspan="3"> Top-k Recommendation </td><td rowspan="3"> BaseRunner </td><td rowspan="3"> HitRate NDCG </td><td rowspan="3"> BPR </td><td> BaseReader </td><td> BaseModel.GeneralModel </td><td> general </td><td> '' </td></tr>
-<tr><td> SeqReader </td><td> BaseModel.SequentialModel </td><td> sequential </td><td> '' </td></tr>
-<tr><td> ContextReader </td><td> BaseContextModel.ContextModel </td><td> context </td><td> 'TopK' </td></tr>
-<tr><td> CTR Prediction </td><td> CTRRunner </td><td> AUC Logloss </td><td> BPR, BCE </td><td> ContextReader </td><td> BaseContextModel.ContextCTRModel </td><td> context </td><td> 'CTR' </td></tr>
-<tr><td rowspan="4"> Impression-based Ranking </td><td rowspan="4"> ImpressionRunner </td><td rowspan="4"> HitRate NDCG MAP </td><td rowspan="4"> List-level BPR, Listnet loss, Softmax cross entropy loss, Attention rank </td><td> ImpressionReader </td><td> BaseImpressionModel.ImpressionModel </td><td> general </td><td> 'Impression' </td></tr>
-<tr><td> ImpressionSeqReader </td><td> BaseImpressionModel.ImpressionSeqModel </td><td> sequential </td><td> 'Impression' </td></tr>
-<tr><td> ImpressionReader </td><td> BaseRerankerModel.RerankModel </td><td> reranker </td><td> 'General' </td></tr>
-<tr><td> ImpressionSeqReader </td><td> BaseRerankerModel.RerankSeqModel </td><td> reranker </td><td> 'Sequential' </td></tr>
-</table>
-
-
-## Arguments
-See in the doc for [Main Arguments](https://github.com/THUwangcy/ReChorus/tree/master/docs/Main_Arguments.md).
-
-## Models
-See in the doc for [Supported Models](https://github.com/THUwangcy/ReChorus/tree/master/docs/Supported_Models.md).
-
-Experimental results and corresponding configurations are shown in [Demo Script Results](https://github.com/THUwangcy/ReChorus/tree/master/docs/demo_scripts_results/README.md).
-
-## Citation
-
-**If you find ReChorus is helpful to your research, please cite either of the following papers. Thanks!**
-
+```text
+├── src/models/context/
+│   ├── SFG.py                     # SFGGenerator、对称替换变体与 UtilitySFG 轻量门控核心实现
+│   ├── SFGPaperFM.py              # 论文式非对称上三角 FM 解码（前缀和加速）
+│   ├── SFGFM.py / SFGDeepFM.py / SFGDCNv2.py
+│   └── UtilitySFGFM.py / UtilitySFGDeepFM.py / UtilitySFGDCNv2.py
+├── scripts/
+│   ├── prepare_ctr_data.py        # MovieLens-1M 与 MIND-Large CTR 划分命令行预处理
+│   ├── run_sfg_ctr_rechorus.sh    # 主实验 7 模型 × 2 数据集 × 3 种子训练脚本
+│   ├── run_utility_sfg_ctr_rechorus.sh  # 轻量门控原型训练脚本
+│   ├── sfg_generation_utility_analysis.py  # 逐字段反事实消融与有效秩/相关性诊断
+│   ├── summarize_*.py             # 汇总 CSV 生成脚本
+│   ├── plot_sfg_report_figures.py # 6 张莫兰迪学术配色分析图生成脚本
+│   └── render_sfg_course_report.py # 学术排版 PDF / LaTeX (.tex) / Word 导出脚本
+├── results/sfg_analysis/          # 全部 10 份结构化实验汇总 CSV（60 次训练 + 18 份消融诊断）
+└── docs/
+    ├── SFG_Course_Report.md       # 完整研究报告正文（含 3 张核心表与 6 张图）
+    ├── SFG_Course_Report.tex      # XeLaTeX 源码（ctexart + Times New Roman + booktabs）
+    ├── SFG_Reproduction.md        # 详细环境配置、数据下载与端到端复现指南
+    └── figures/                   # 6 张 300-DPI 分析图表
 ```
+
+---
+
+## 4. 快速复现
+
+完整环境依赖、MIND 数据镜像下载与多卡调度细节请见 [完整复现指南 (docs/SFG_Reproduction.md)](docs/SFG_Reproduction.md)。
+
+```bash
+# 1. 安装基础依赖（先按本机 CUDA 安装 PyTorch）
+python -m pip install numpy==1.24.4 pandas==2.3.3 scikit-learn==1.7.2 scipy==1.14.1 tqdm==4.65.2 PyYAML==6.0.1 matplotlib Markdown
+
+# 2. 准备 MovieLens-1M CTR 数据（MIND-Large 见 docs/SFG_Reproduction.md）
+python scripts/prepare_ctr_data.py --dataset ml
+
+# 3. 运行主实验与汇总
+GPUS=0 DATASETS=ML_1MCTR SEEDS='0 1 2' SAVE_FINAL_RESULTS=0 EXTRA_ARGS='--num_workers 0' bash scripts/run_sfg_ctr_rechorus.sh
+python scripts/summarize_sfg_ctr_results.py
+
+# 4. 运行逐字段反事实消融、表示诊断与轻量门控实验
+python scripts/sfg_generation_utility_analysis.py --gpu 0 --seeds 0,1,2 --out_dir results/sfg_analysis
+python scripts/summarize_sfg_generation_utility.py
+GPUS=0 MAX_JOBS=1 DATASETS=ML_1MCTR SEEDS='0 1 2' UPDATE_CSV=1 EXTRA_ARGS='--num_workers 0' bash scripts/run_utility_sfg_ctr_rechorus.sh
+
+# 5. 重新生成 6 张学术图表与报告（PDF / LaTeX / DOCX）
+python scripts/plot_sfg_report_figures.py
+python scripts/render_sfg_course_report.py
+```
+
+---
+
+## 5. 致谢与引用
+
+本项目基于开源推荐框架 [ReChorus 2.0](https://github.com/THUwangcy/ReChorus)（commit `c164ec4`，MIT License）构建，复现对象为 ICML 2025 论文 [From Feature Interaction to Feature Generation](https://proceedings.mlr.press/v267/yin25c.html)（参考官方代码 [USTC-StarTeam/GE4Rec](https://github.com/USTC-StarTeam/GE4Rec)）。数据集、训练权重、日志与个人提交元数据均不包含在本仓库中。
+
+```bibtex
+@inproceedings{yin2025sfg,
+  title={From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models},
+  author={Yin, Mingjia and Pan, Junwei and Wang, Hao and others},
+  booktitle={Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  volume={267},
+  pages={72393--72413},
+  year={2025}
+}
+
 @inproceedings{li2024rechorus2,
-  title={ReChorus2. 0: A Modular and Task-Flexible Recommendation Library},
+  title={ReChorus2.0: A Modular and Task-Flexible Recommendation Library},
   author={Li, Jiayu and Li, Hanyu and He, Zhiyu and Ma, Weizhi and Sun, Peijie and Zhang, Min and Ma, Shaoping},
-  booktitle={Proceedings of the 18th ACM Conference on Recommender Systems},
+  booktitle={Proceedings of the 18th ACM Conference on Recommender Systems (RecSys)},
   pages={454--464},
   year={2024}
 }
 ```
-```
-@inproceedings{wang2020make,
-  title={Make it a chorus: knowledge-and time-aware item modeling for sequential recommendation},
-  author={Wang, Chenyang and Zhang, Min and Ma, Weizhi and Liu, Yiqun and Ma, Shaoping},
-  booktitle={Proceedings of the 43rd International ACM SIGIR Conference on Research and Development in Information Retrieval},
-  pages={109--118},
-  year={2020}
-}
-```
-```
-@article{王晨阳2021rechorus,
-  title={ReChorus: 一个综合, 高效, 易扩展的轻量级推荐算法框架},
-  author={王晨阳 and 任一 and 马为之 and 张敏 and 刘奕群 and 马少平},
-  journal={软件学报},
-  volume={33},
-  number={4},
-  pages={0--0},
-  year={2021}
-}
-```
-
-This is also our public implementation for the following papers (codes and datasets to reproduce the results can be found at corresponding branch):
-
-
-- *Chenyang Wang, Min Zhang, Weizhi Ma, Yiqun Liu, and Shaoping Ma. [Make It a Chorus: Knowledge- and Time-aware Item Modeling for Sequential Recommendation](http://www.thuir.cn/group/~mzhang/publications/SIGIR2020Wangcy.pdf). In SIGIR'20.*
-
-```bash
-git clone -b SIGIR20 https://github.com/THUwangcy/ReChorus.git
-```
-
-- *Chenyang Wang, Weizhi Ma, Min Zhang, Chong Chen, Yiqun Liu, and Shaoping Ma. [Towards Dynamic User Intention: Temporal Evolutionary Effects of Item Relations in Sequential Recommendation](https://chenchongthu.github.io/files/TOIS-KDA-wcy.pdf). In TOIS'21.*
-
-```bash
-git clone -b TOIS21 https://github.com/THUwangcy/ReChorus.git
-```
-
-- *Chenyang Wang, Weizhi Ma, Chong, Chen, Min Zhang, Yiqun Liu, and Shaoping Ma. [Sequential Recommendation with Multiple Contrast Signals](https://dl.acm.org/doi/pdf/10.1145/3522673). In TOIS'22.*
-
-```bash
-git clone -b TOIS22 https://github.com/THUwangcy/ReChorus.git
-```
-
-- *Chenyang Wang, Zhefan Wang, Yankai Liu, Yang Ge, Weizhi Ma, Min Zhang, Yiqun Liu, Junlan Feng, Chao Deng, and Shaoping Ma. [Target Interest Distillation for Multi-Interest Recommendation](). In CIKM'22.*
-
-```bash
-git clone -b CIKM22 https://github.com/THUwangcy/ReChorus.git
-```
-
-## Contact
-
-**ReChorus 1.0**: Chenyang Wang (THUwangcy@gmail.com)
-
-**ReChorus 2.0**: Jiayu Li (lijiayu997@gmail.com), Hanyu Li (l-hy12@outlook.com)
-
-<!-- MARKDOWN LINKS & IMAGES -->
-
-<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-
-[contributors-shield]: https://img.shields.io/github/contributors/othneildrew/Best-README-Template.svg?style=flat-square
-[contributors-url]: https://github.com/othneildrew/Best-README-Template/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/othneildrew/Best-README-Template.svg?style=flat-square
-[forks-url]: https://github.com/othneildrew/Best-README-Template/network/members
-[stars-shield]: https://img.shields.io/github/stars/othneildrew/Best-README-Template.svg?style=flat-square
-[stars-url]: https://github.com/othneildrew/Best-README-Template/stargazers
-[issues-shield]: https://img.shields.io/github/issues/othneildrew/Best-README-Template.svg?style=flat-square
-[issues-url]: https://github.com/othneildrew/Best-README-Template/issues
-[license-shield]: https://img.shields.io/github/license/othneildrew/Best-README-Template.svg?style=flat-square
-[license-url]: https://github.com/othneildrew/Best-README-Template/blob/master/LICENSE.txt
-[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=flat-square&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/othneildrew
-[product-screenshot]: images/screenshot.png

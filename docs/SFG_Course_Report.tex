@@ -1,0 +1,166 @@
+% Compile with XeLaTeX: xelatex SFG_Course_Report.tex
+\documentclass[a4paper,10.5pt]{ctexart}
+\usepackage[margin=22mm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\setmainfont{Times New Roman}
+\setCJKmainfont{Noto Serif CJK SC}
+\setCJKsansfont{Noto Sans CJK SC}
+\linespread{1.32}
+
+\title{\textbf{何时生成胜于交互？}\\[4pt]\large\textbf{点击率预测中监督式特征生成的跨骨干实证与字段效用分析}}
+\author{牛艺卓 \qquad 王思茹}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+点击率（CTR）预测需要综合用户、物品与场景多源特征，对同一次曝光下的候选内容估计可靠的点击概率。本文以 ICML 2025 提出的监督式特征生成方法（Supervised Feature Generation, SFG）为研究对象，在 ReChorus 框架中复现论文式非对称 FM 解码（SFGPaperFM），并实现保留原始骨干结构的对称嵌入替换变体（SFGFM、SFGDeepFM、SFGDCNv2）。在 MovieLens-1M 与 MIND-Large 两套数据集上，以 FM、DeepFM、DCNv2 为基线完成全部 3 种子独立训练，并进一步开展逐字段反事实消融、表示几何诊断与轻量自适应门控原型（UtilitySFG*）探索。实验表明：对称 SFGFM 在两套数据上均大幅优于 FM 并在 MIND-Large 上取得全场最高 AUC（0.6394）与最低 LogLoss（0.1562），但直接全字段替换会损伤深层与交叉骨干；字段效用呈现显著异质性，而轻量门控在受损深层/交叉骨干上有效修复排序表现（MovieLens 上 UtilitySFGDCNv2 取得全场最优 0.7906 AUC / 0.5563 LogLoss），在纯生成已占优的 FM 上则削弱收益。
+
+\noindent\textbf{关键词：}推荐系统；点击率预测；监督式特征生成；ReChorus；字段反事实消融；自适应门控
+\end{abstract}
+
+\section{背景与问题}
+在新闻推荐与信息流分发中，精排模型需综合多源稀疏特征估计条件点击概率 $P(y=1\mid u,i,c)$。FM、DeepFM 与 DCNv2 分别代表浅层二阶交互、宽深并联与显式高阶交叉三类主流骨干。Yin 等人~\cite{yin2025sfg} 提出监督式特征生成（SFG）范式，由全部原始字段生成语境化表示并与目标嵌入配对解码。本文将其移植至 ReChorus~\cite{li2024rechorus2} CTR 流程，系统考察该方法跨框架、跨骨干与跨数据分布的真实表现与机理。
+
+\section{模型原理与实现}
+令第 $i$ 个字段原始嵌入为 $e_i\in\mathbb{R}^d$，全部 $F$ 个字段拼接为 $x=[e_1;\dots;e_F]$。生成器输出为：
+\begin{equation}
+g_i = \gamma\,\mathrm{ReLU}(W_i x), \quad i=1,2,\dots,F
+\end{equation}
+实验取 $F=8,d=64,\gamma=1.0$。论文式非对称解码 SFGPaperFM 采用上三角非对称配对（前缀和等价加速）：
+\begin{equation}
+\hat{y}_{\mathrm{PaperFM}} = w_0 + \sum_{i=1}^{F} w_i + \sum_{1\le i<j\le F} \langle g_i, e_j\rangle
+\end{equation}
+同时实现对称替换变体（SFGFM、SFGDeepFM、SFGDCNv2）与轻量门控原型（UtilitySFG*），如图~\ref{fig:paradigms} 所示。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig1_sfg_paradigms.png}
+\caption{ReChorus CTR 任务中四种特征交互/生成建模范式结构对比。}
+\label{fig:paradigms}
+\end{figure}
+
+\section{数据与实验设置}
+实验使用 ReChorus CTR 流程构造 MovieLens-1M（988,826 / 5,425 / 5,224）与 MIND-Large（83,396,057 / 6,059,142 / 5,649,538），统一采用 Adam、批大小 1024、早停耐心 10，固定种子 0、1、2 完成全部 3/3 运行，以 AUC 与 LogLoss 联合评估。
+
+\section{主实验与结果分析}
+表~\ref{tab:main} 与图~\ref{fig:main}、图~\ref{fig:fm} 给出主实验结果。
+
+\begin{table}[htbp]
+\centering
+\caption{MovieLens-1M 与 MIND-Large 主实验测试集表现对比（3 种子均值 $\pm$ 样本标准差）}
+\label{tab:main}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\multirow{2}{*}{模型} & \multicolumn{2}{c}{MovieLens-1M (ML\_1MCTR)} & \multicolumn{2}{c}{MIND-Large (MINDCTR)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+ & Test AUC $\uparrow$ & Test LogLoss $\downarrow$ & Test AUC $\uparrow$ & Test LogLoss $\downarrow$ \\
+\midrule
+FM（基线） & 0.7637 $\pm$ 0.0034 & 0.8882 $\pm$ 0.0311 & 0.6270 $\pm$ 0.0062 & 0.1880 $\pm$ 0.0270 \\
+DeepFM（基线） & 0.7757 $\pm$ 0.0071 & 0.6257 $\pm$ 0.0125 & 0.6281 $\pm$ 0.0030 & 0.1976 $\pm$ 0.0027 \\
+DCNv2（基线） & 0.7904 $\pm$ 0.0030 & 0.5676 $\pm$ 0.0205 & 0.6289 $\pm$ 0.0037 & 0.1649 $\pm$ 0.0019 \\
+\midrule
+SFGPaperFM（非对称） & 0.7780 $\pm$ 0.0040 & 0.6324 $\pm$ 0.0319 & 0.6127 $\pm$ 0.0077 & 0.1829 $\pm$ 0.0051 \\
+\midrule
+SFGFM（对称） & 0.7886 $\pm$ 0.0049 & 0.5777 $\pm$ 0.0082 & 0.6394 $\pm$ 0.0009 & 0.1562 $\pm$ 0.0002 \\
+SFGDeepFM（对称） & 0.7894 $\pm$ 0.0040 & 0.5805 $\pm$ 0.0385 & 0.6203 $\pm$ 0.0069 & 0.1752 $\pm$ 0.0051 \\
+SFGDCNv2（对称） & 0.7854 $\pm$ 0.0085 & 0.5578 $\pm$ 0.0049 & 0.6174 $\pm$ 0.0038 & 0.1637 $\pm$ 0.0011 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig2_main_benchmark.png}
+\caption{主实验测试集表现对比（MovieLens-1M 与 MIND-Large，3 种子均值 $\pm$ 标准差）。}
+\label{fig:main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig3_fm_decoders_paired.png}
+\caption{FM 家族三种解码范式逐种子成对表现对比（括号内为相对 FM 差值）。}
+\label{fig:fm}
+\end{figure}
+
+\section{独立扩展：字段效用、表示诊断与门控创新}
+\subsection{逐字段反事实消融与表示诊断}
+定义单字段反事实效用：
+\begin{equation}
+\Delta\mathrm{AUC}_k = \mathrm{AUC}_{\mathrm{full}} - \mathrm{AUC}_{\mathrm{restore}(k)}, \quad
+\Delta\mathrm{LogLoss}_k = \mathrm{LogLoss}_{\mathrm{restore}(k)} - \mathrm{LogLoss}_{\mathrm{full}}
+\end{equation}
+图~\ref{fig:ablation} 与图~\ref{fig:repr} 分别给出逐字段反事实消融与表示有效秩诊断结果。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/fig4_field_ablation.png}
+\caption{逐字段反事实消融：将单个生成字段还原为原始嵌入后的 $\Delta\mathrm{AUC}$。}
+\label{fig:ablation}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig5_representation_diagnostics.png}
+\caption{表示几何诊断：原始嵌入 / 生成嵌入 / 骨干张量有效秩变化与原始-生成相关性。}
+\label{fig:repr}
+\end{figure}
+
+\subsection{轻量逐样本逐字段门控原型（UtilitySFG）}
+门控融合公式为：
+\begin{equation}
+\alpha_i = \sigma(\mathrm{MLP}([e_i; g_i])), \quad \tilde{e}_i = (1-\alpha_i)e_i + \alpha_i g_i
+\end{equation}
+表~\ref{tab:utility} 与图~\ref{fig:utility} 展示全部 3/3 成对种子结果。
+
+\begin{table}[htbp]
+\centering
+\caption{轻量门控原型（UtilitySFG）测试表现及同种子成对差值（全部 3/3 种子）}
+\label{tab:utility}
+\scriptsize
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{数据集} & \multirow{2}{*}{骨干} & \multicolumn{2}{c}{UtilitySFG 测试表现} & \multicolumn{2}{c}{相对无门控 SFG} & \multicolumn{2}{c}{相对原始基线} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+ & & AUC $\uparrow$ & LogLoss $\downarrow$ & $\Delta$AUC $\uparrow$ & $\Delta$LogLoss $\downarrow$ & $\Delta$AUC $\uparrow$ & $\Delta$LogLoss $\downarrow$ \\
+\midrule
+MovieLens-1M & FM & 0.7672 $\pm$ 0.0038 & 0.6655 $\pm$ 0.0988 & -0.02137 & +0.08777 & +0.00350 & -0.22273 \\
+MovieLens-1M & DeepFM & 0.7811 $\pm$ 0.0012 & 0.5774 $\pm$ 0.0198 & -0.00830 & -0.00307 & +0.00533 & -0.04827 \\
+MovieLens-1M & DCNv2 & 0.7906 $\pm$ 0.0021 & 0.5563 $\pm$ 0.0143 & +0.00523 & -0.00150 & +0.00017 & -0.01137 \\
+\midrule
+MIND-Large & FM & 0.6262 $\pm$ 0.0014 & 0.1762 $\pm$ 0.0010 & -0.01320 & +0.02007 & -0.00077 & -0.01180 \\
+MIND-Large & DeepFM & 0.6265 $\pm$ 0.0038 & 0.1785 $\pm$ 0.0039 & +0.00613 & +0.00333 & -0.00160 & -0.01910 \\
+MIND-Large & DCNv2 & 0.6275 $\pm$ 0.0045 & 0.1677 $\pm$ 0.0052 & +0.01007 & +0.00397 & -0.00147 & +0.00280 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig6_utility_gate_comparison.png}
+\caption{轻量字段门控（UtilitySFG）相对无门控 SFG 与基线的跨数据集对比。}
+\label{fig:utility}
+\end{figure}
+
+\section{结论与局限}
+对称 SFGFM 在两套数据上均稳定优于 FM 并在 MIND 上获全场最佳；字段生成效用假说获支持（Supported），同时 MIND SFGFM 出现二阶有效秩坍缩；共享轻量门控 UtilitySFG 对受损深层/交叉骨干起到显著回撤修复作用（ML 上 UtilitySFGDCNv2 取得 0.7906 AUC / 0.5563 LogLoss 的全场最优），但在纯生成已占优的 FM 上失效。
+
+\section{小组分工与开源代码}
+\noindent\textbf{开源代码仓库：}\url{https://github.com/niuyizh/rechorus-generative-ctr}
+
+\begin{thebibliography}{7}
+\bibitem{yin2025sfg} Yin M., Pan J., Wang H., et al. From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models. ICML, 2025, PMLR 267: 72393--72413.
+\bibitem{li2024rechorus2} Li J., Li H., He Z., et al. ReChorus2.0: A Modular and Task-Flexible Recommendation Library. RecSys, 2024.
+\bibitem{rendle2010fm} Rendle S. Factorization Machines. ICDM, 2010.
+\bibitem{guo2017deepfm} Guo H., Tang R., Ye Y., et al. DeepFM: A Factorization-Machine based Neural Network for CTR Prediction. IJCAI, 2017.
+\bibitem{wang2021dcnv2} Wang R., Shivanna R., Cheng D. Z., et al. DCN V2: Improved Deep \& Cross Network and Practical Lessons for Web-scale Learning to Rank Systems. WWW, 2021.
+\bibitem{harper2015ml} Harper F. M., Konstan J. A. The MovieLens Datasets: History and Context. ACM TIIS, 2015.
+\bibitem{wu2020mind} Wu F., Qiao Y., Chen J.-H., et al. MIND: A Large-scale Dataset for News Recommendation. ACL, 2020.
+\end{thebibliography}
+\end{document}
