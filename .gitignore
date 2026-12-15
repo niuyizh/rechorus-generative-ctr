@@ -10,3 +10,13 @@ model/
 search.py
 *.pkl
 .vscode/
+log/
+data/MIND_Large/*.zip
+data/MIND_Large/download_mind.log
+data/MIND_Large/MIND_large/
+data/MovieLens_1M/ml-1m/
+data/prepare_ctr_data.log
+data/MINDCTR/
+data/ML_1MCTR/
+results/sfg_analysis_smoke/
+submission/

@@ -1,3 +1,31 @@
+# ReChorus Generative CTR (`rechorus-generative-ctr`)
+
+ICML 2025 论文 [From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models](https://proceedings.mlr.press/v267/yin25c.html) 在 ReChorus 框架下的完整复现与扩展分析。
+
+本项目在 **MovieLens-1M**（`ML_1MCTR`）与 **MIND-Large**（`MINDCTR`）两套框架 CTR 划分上，系统对比三类基线（`FM`、`DeepFM`、`DCNv2`）、论文式非对称 FM 解码（`SFGPaperFM`）、对称生成嵌入替换变体（`SFGFM`、`SFGDeepFM`、`SFGDCNv2`），并进一步开展逐字段反事实消融、表示有效秩/相关性几何诊断，以及逐样本逐字段轻量门控原型（`UtilitySFG*`）探索（全部 3 个随机种子 `0, 1, 2` 独立运行）。
+
+### 快速导航
+
+- **文档与报告**：[完整复现与运行指南](docs/SFG_Reproduction.md) · [课程报告正文（含 6 张分析图）](docs/SFG_Course_Report.md)
+- **核心模型代码**：[SFG 与门控核心实现](src/models/context/SFG.py) · [论文式非对称 FM](src/models/context/SFGPaperFM.py)
+- **实验汇总数据**：[主实验汇总 (3 种子)](results/sfg_analysis/sfg_ctr_aggregate.csv) · [逐字段反事实消融](results/sfg_analysis/field_generation_ablation_summary.csv) · [表示几何有效秩诊断](results/sfg_analysis/representation_metrics_summary.csv) · [轻量门控成对对比](results/sfg_analysis/utility_sfg_paired_comparison.csv)
+- **图表与报告导出**：`python scripts/plot_sfg_report_figures.py` · `python scripts/render_sfg_course_report.py`
+
+### 核心结果一览（Test AUC ↑ / Test LogLoss ↓，3 种子均值）
+
+| 模型 | ML-1M AUC ↑ | ML-1M LogLoss ↓ | MIND-Large AUC ↑ | MIND-Large LogLoss ↓ |
+| --- | :---: | :---: | :---: | :---: |
+| `FM` | 0.7637 ± 0.0034 | 0.8882 ± 0.0311 | 0.6270 ± 0.0062 | 0.1880 ± 0.0270 |
+| `DeepFM` | 0.7757 ± 0.0071 | 0.6257 ± 0.0125 | 0.6281 ± 0.0030 | 0.1976 ± 0.0027 |
+| `DCNv2` | 0.7904 ± 0.0030 | 0.5676 ± 0.0205 | 0.6289 ± 0.0037 | 0.1649 ± 0.0019 |
+| `SFGPaperFM` | 0.7780 ± 0.0040 | 0.6324 ± 0.0319 | 0.6127 ± 0.0077 | 0.1829 ± 0.0051 |
+| `SFGFM` | 0.7886 ± 0.0049 | 0.5777 ± 0.0082 | **0.6394 ± 0.0009** | **0.1562 ± 0.0002** |
+| `SFGDeepFM` | 0.7894 ± 0.0040 | 0.5805 ± 0.0385 | 0.6203 ± 0.0069 | 0.1752 ± 0.0051 |
+| `SFGDCNv2` | 0.7854 ± 0.0085 | 0.5578 ± 0.0049 | 0.6174 ± 0.0038 | 0.1637 ± 0.0011 |
+| `UtilitySFGDCNv2` | **0.7906 ± 0.0021** | **0.5563 ± 0.0143** | 0.6275 ± 0.0045 | 0.1677 ± 0.0052 |
+
+下面保留 ReChorus 上游说明和引用。该项目使用上游 MIT 许可证；数据集、训练权重、运行日志与个人提交元数据均不包含在仓库中。
+
 ![logo](./docs/_static/logo2.0.png)
 ---
 
@@ -66,7 +94,6 @@ See in the doc for [Main Arguments](https://github.com/THUwangcy/ReChorus/tree/m
 See in the doc for [Supported Models](https://github.com/THUwangcy/ReChorus/tree/master/docs/Supported_Models.md).
 
 Experimental results and corresponding configurations are shown in [Demo Script Results](https://github.com/THUwangcy/ReChorus/tree/master/docs/demo_scripts_results/README.md).
-
 
 ## Citation
 
