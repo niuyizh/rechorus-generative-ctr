@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import statistics
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -118,6 +119,31 @@ def utility_results(path):
     return table(("数据集", "骨干", "成对种子数", "门控 − SFG AUC ↑", "门控 − SFG LogLoss ↓"), data)
 
 
+def png_size(path):
+    with path.open("rb") as handle:
+        header = handle.read(24)
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"Unsupported PNG header: {path}")
+    return struct.unpack(">II", header[16:24])
+
+
+def size_figure_tags(body, figures_root, max_width_px=615):
+    def repl(match):
+        tag = match.group(1)
+        src_match = re.search(r'src="([^"]+)"', tag)
+        if not src_match:
+            return f'<p class="figure-block">{tag}</p>'
+        img_path = figures_root / src_match.group(1)
+        if img_path.is_file() and img_path.suffix.lower() == ".png":
+            w, h = png_size(img_path)
+            target_w = max_width_px
+            target_h = max(1, round(target_w * h / w))
+            tag = re.sub(r"\s*/?>$", f' width="{target_w}" height="{target_h}" />', tag)
+        return f'<p class="figure-block">{tag}</p>'
+
+    return re.sub(r"<p>(<img\b[^>]*>)</p>", repl, body)
+
+
 def render(args):
     source = (ROOT / "docs/SFG_Course_Report.md").read_text(encoding="utf-8")
     results = ROOT / "results/sfg_analysis"
@@ -143,8 +169,8 @@ def render(args):
     title_html = "\n".join(f'<p class="report-title"><strong>{line}</strong></p>' for line in title_lines)
     source = f"{title_html}\n{rest}"
     body = markdown.markdown(source, extensions=["tables"])
-    # Wrap standalone figure paragraphs for clean sizing and page-break protection
-    body = re.sub(r"<p>(<img\b[^>]*>)</p>", r'<p class="figure-block">\1</p>', body)
+    # Wrap standalone figure paragraphs and set explicit HTML px dimensions for LibreOffice DOCX import
+    body = size_figure_tags(body, ROOT / "docs")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
