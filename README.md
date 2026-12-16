@@ -6,6 +6,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](./LICENSE)
 [![Python 3.10](https://img.shields.io/badge/Python-3.10-5E8185.svg)](./requirements.txt)
 [![Paper: ICML 2025](https://img.shields.io/badge/ICML%202025-PMLR%20v267-C69C72.svg)](https://proceedings.mlr.press/v267/yin25c.html)
+[![Report PDF](https://img.shields.io/badge/Report-PDF-7B93A4.svg)](docs/SFG_Course_Report.pdf)
+[![LaTeX Source](https://img.shields.io/badge/Report-LaTeX-8D7B91.svg)](docs/SFG_Course_Report.tex)
+
+**快速直达：** [📄 正式研究报告（PDF）](docs/SFG_Course_Report.pdf) · [📝 XeLaTeX 源码（.tex）](docs/SFG_Course_Report.tex) · [📖 完整复现指南](docs/SFG_Reproduction.md) · [📊 实验汇总数据](results/sfg_analysis/)
 
 ---
 
@@ -68,10 +72,11 @@
 │   └── render_sfg_course_report.py # 学术排版 PDF / LaTeX (.tex) / Word 导出脚本
 ├── results/sfg_analysis/          # 全部 10 份结构化实验汇总 CSV（60 次训练 + 18 份消融诊断）
 └── docs/
-    ├── SFG_Course_Report.md       # 完整研究报告正文（含 3 张核心表与 6 张图）
-    ├── SFG_Course_Report.tex      # XeLaTeX 源码（ctexart + Times New Roman + booktabs）
+    ├── SFG_Course_Report.pdf      # 正式学术排版研究报告（PDF，含 3 张三线表与 6 张图）
+    ├── SFG_Course_Report.tex      # 完整可编译 XeLaTeX 源码（ctexart + Times New Roman + booktabs）
+    ├── SFG_Course_Report.md       # 报告 Markdown 源文件
     ├── SFG_Reproduction.md        # 详细环境配置、数据下载与端到端复现指南
-    └── figures/                   # 6 张 300-DPI 分析图表
+    └── figures/                   # 6 张 300-DPI 学术分析图表
 ```
 
 ---

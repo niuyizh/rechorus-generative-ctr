@@ -126,95 +126,324 @@ def draw_arrow(ax, x1, y1, x2, y2, color="#5A5F66", lw=1.1):
     ax.add_patch(arr)
 
 
-def plot_fig1_architecture():
-    """Fig 1: Four modeling paradigms compared in this work (restrained academic diagram)."""
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 6.2), dpi=300)
-    fig.patch.set_facecolor("white")
-
-    panels = [
-        (axes[0, 0], "(a) 传统特征交互基线（FM / DeepFM / DCNv2）", "#586875"),
-        (axes[0, 1], "(b) 论文式非对称解码（SFGPaperFM）", "#966D48"),
-        (axes[1, 0], "(c) 对称生成嵌入替换（SFGFM / SFGDeepFM / SFGDCNv2）", "#416165"),
-        (axes[1, 1], "(d) 样本-字段自适应门控原型（UtilitySFG*）", "#68566C"),
-    ]
-
-    for ax, title, accent in panels:
-        ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1)
-        ax.axis("off")
-        bg = FancyBboxPatch(
-            (0.012, 0.02), 0.976, 0.94,
-            boxstyle="round,pad=0.008,rounding_size=0.02",
-            facecolor=M_PANEL, edgecolor=M_BORDER, linewidth=0.85, zorder=0
+def draw_token_row(ax, cx, y, colors, size_x=0.020, size_y=0.036, gap=0.006, hatch=None, ec="#3A3F45",
+                   box_pad_x=0.010, box_pad_y=0.010, show_container=True, label_below=None,
+                   restore_idx=None):
+    """Draw a row of true-square colored field embedding tokens inside a subtle dashed tray."""
+    n = len(colors)
+    total_w = n * size_x + (n - 1) * gap
+    x0 = cx - total_w / 2
+    if show_container:
+        tray = FancyBboxPatch(
+            (x0 - box_pad_x, y - box_pad_y),
+            total_w + 2 * box_pad_x, size_y + 2 * box_pad_y,
+            boxstyle="round,pad=0.002,rounding_size=0.012",
+            facecolor="white", edgecolor="#94A3B8", linestyle="--", linewidth=0.75, zorder=2
         )
-        ax.add_patch(bg)
-        ax.text(0.038, 0.90, title, fontsize=9.8, weight="bold", color=accent, va="center")
+        ax.add_patch(tray)
+    for i, col in enumerate(colors):
+        xi = x0 + i * (size_x + gap)
+        h_style = None if (restore_idx is not None and i == restore_idx) else hatch
+        face = col if h_style is None else "white"
+        edge = "#2B2D2F" if (restore_idx is not None and i == restore_idx) else (col if h_style else ec)
+        lw = 1.35 if (restore_idx is not None and i == restore_idx) else (1.0 if h_style else 0.75)
+        tok = FancyBboxPatch(
+            (xi, y), size_x, size_y,
+            boxstyle="round,pad=0.0,rounding_size=0.004",
+            facecolor=face, edgecolor=edge, linewidth=lw, hatch=h_style, zorder=4
+        )
+        ax.add_patch(tok)
+        if restore_idx is not None and i == restore_idx:
+            ring = FancyBboxPatch(
+                (xi - 0.0025, y - 0.0045), size_x + 0.005, size_y + 0.009,
+                boxstyle="round,pad=0.0,rounding_size=0.005",
+                facecolor="none", edgecolor="#C0564B", linewidth=1.25, zorder=5
+            )
+            ax.add_patch(ring)
+    if label_below:
+        ax.text(cx, y - box_pad_y - 0.018, label_below, ha="center", va="top",
+                fontsize=7.4, color=M_MUTED, zorder=5)
+    return x0, y, total_w, size_y
 
-    # (a) Baseline
-    ax = axes[0, 0]
-    draw_box(ax, 0.05, 0.36, 0.22, 0.28, "原始多字段嵌入\n($F=8,\\,d=64$)\n$e_1, e_2, \\dots, e_F$",
-             fc="#ECEFF1", ec=M_BASE, bold=False)
-    draw_box(ax, 0.37, 0.31, 0.31, 0.38, "原始 CTR 骨干网络\nFM: 二阶内积\nDeepFM: FM + MLP\nDCNv2: Cross + MLP",
-             fc="#FFFFFF", ec="#6B7985", lw=1.15)
-    draw_box(ax, 0.77, 0.38, 0.17, 0.24, "Sigmoid\n点击概率 $\\hat{y}$\n(BCE Loss)",
-             fc="#F3F2EF", ec=M_BASE)
-    draw_arrow(ax, 0.275, 0.50, 0.365, 0.50, "#6B7985")
-    draw_arrow(ax, 0.685, 0.50, 0.765, 0.50, "#6B7985")
-    ax.text(0.50, 0.13, "静态原始嵌入直接参与二阶内积或高阶特征交叉", ha="center", fontsize=8.3, color=M_MUTED)
 
-    # (b) SFGPaperFM
-    ax = axes[0, 1]
-    draw_box(ax, 0.04, 0.36, 0.19, 0.28, "原始嵌入\n$e_1, \\dots, e_F$\n拼接为 $x$",
-             fc="#ECEFF1", ec=M_BASE)
-    draw_box(ax, 0.29, 0.54, 0.24, 0.24, "SFG 生成器\n$g_i = \\gamma\\,\\mathrm{ReLU}(W_i x)$\n($512\\times 512$ 无偏置)",
-             fc="#F9F2EA", ec=M_PAPER, lw=1.15)
-    draw_box(ax, 0.29, 0.20, 0.24, 0.20, "保留原始目标嵌入\n$e_j$ 与原始一阶项",
-             fc="#FFFFFF", ec=M_BASE)
-    draw_box(ax, 0.59, 0.31, 0.23, 0.40, "非对称 FM 解码\n$\\sum_{i<j}\\langle g_i, e_j\\rangle$\n(前缀和等价加速)\n+ 一阶线性项",
-             fc="#F5EBDF", ec="#A87E56", lw=1.15)
-    draw_box(ax, 0.86, 0.40, 0.10, 0.22, "$\\hat{y}$\nBCE", fc="#F3F2EF", ec=M_PAPER)
-    draw_arrow(ax, 0.235, 0.56, 0.285, 0.64, "#A87E56")
-    draw_arrow(ax, 0.235, 0.42, 0.285, 0.31, M_BASE)
-    draw_arrow(ax, 0.535, 0.64, 0.585, 0.56, "#A87E56")
-    draw_arrow(ax, 0.535, 0.30, 0.585, 0.42, M_BASE)
-    draw_arrow(ax, 0.825, 0.51, 0.855, 0.51, "#A87E56")
-    ax.text(0.50, 0.09, "生成侧与目标侧分工：仅将上三角左侧替换为生成向量", ha="center", fontsize=8.3, color=M_MUTED)
+def plot_fig1_architecture():
+    """Fig 1: Publication-grade architecture diagram with full 8-field color & token-state legend."""
+    fig_w, fig_h = 12.2, 7.0
+    aspect = fig_w / fig_h
+    fig = plt.figure(figsize=(fig_w, fig_h), dpi=300)
+    fig.patch.set_facecolor("white")
+    ax = fig.add_axes([0.005, 0.005, 0.99, 0.99])
+    ax.set_xlim(0, 1.0)
+    ax.set_ylim(0, 1.0)
+    ax.axis("off")
 
-    # (c) Symmetric SFG
-    ax = axes[1, 0]
-    draw_box(ax, 0.04, 0.36, 0.19, 0.28, "原始嵌入\n$e_1, \\dots, e_F$\n拼接为 $x$",
-             fc="#ECEFF1", ec=M_BASE)
-    draw_box(ax, 0.29, 0.34, 0.24, 0.32, "SFG 生成器\n$g_i = \\gamma\\,\\mathrm{ReLU}(W_i x)$\n输出完整生成表示\n$g_1, \\dots, g_F$",
-             fc="#EAF0F0", ec=M_SFG, lw=1.15)
-    draw_box(ax, 0.59, 0.32, 0.21, 0.36, "原骨干对称输入\nFM / DeepFM / DCNv2\n(FM/DeepFM 保留\n原始一阶线性项)",
-             fc="#FFFFFF", ec=M_SFG, lw=1.15)
-    draw_box(ax, 0.85, 0.40, 0.11, 0.22, "$\\hat{y}$\nBCE", fc="#F3F2EF", ec=M_SFG)
-    draw_arrow(ax, 0.235, 0.50, 0.285, 0.50, M_SFG)
-    draw_arrow(ax, 0.535, 0.50, 0.585, 0.50, M_SFG)
-    draw_arrow(ax, 0.805, 0.50, 0.845, 0.50, M_SFG)
-    ax.text(0.50, 0.13, "统一替换各骨干输入嵌入，便于可控消融与跨骨干比较", ha="center", fontsize=8.3, color=M_MUTED)
+    BG_BLUE = "#F2F7FD"
+    BD_BLUE = "#7FA8D4"
+    BG_ORANGE = "#FFF7EE"
+    BD_ORANGE = "#DFAF7C"
+    BG_GREEN = "#F1F8EE"
+    BD_GREEN = "#8AB884"
+    FILL_ENC = "#DCEAF7"
+    FILL_GEN = "#E3F0DF"
+    FILL_BACK = "#EFEAF5"
+    FILL_GATE = "#FCEAD7"
+    FILL_OUT = "#D4E4F2"
+    ACTIVE_CELL = "#85B869"
 
-    # (d) UtilitySFG
-    ax = axes[1, 1]
-    draw_box(ax, 0.04, 0.36, 0.15, 0.28, "原始嵌入\n$e_i$",
-             fc="#ECEFF1", ec=M_BASE)
-    draw_box(ax, 0.23, 0.56, 0.21, 0.22, "SFG 生成器\n生成 $g_i$",
-             fc="#EAF0F0", ec=M_SFG, lw=1.05)
-    draw_box(ax, 0.23, 0.20, 0.23, 0.27, "共享轻量门控 MLP\n$[e_i; g_i] \\to 32 \\to 1$\n$\\alpha_i = \\sigma(\\cdot)$ (+4,161参)",
-             fc="#F2EEF3", ec=M_GATE, lw=1.15)
-    draw_box(ax, 0.52, 0.35, 0.21, 0.32, "逐样本逐字段融合\n$\\tilde{e}_i = (1-\\alpha_i)e_i$\n$+\\,\\alpha_i g_i$",
-             fc="#F7F4F8", ec=M_GATE, lw=1.15)
-    draw_box(ax, 0.78, 0.36, 0.17, 0.30, "原 CTR 骨干\nSigmoid\n$\\hat{y}$ (BCE)",
-             fc="#FFFFFF", ec=M_GATE, lw=1.05)
-    draw_arrow(ax, 0.195, 0.56, 0.225, 0.65, M_SFG)
-    draw_arrow(ax, 0.195, 0.42, 0.225, 0.34, M_GATE)
-    draw_arrow(ax, 0.335, 0.555, 0.335, 0.475, M_GATE)
-    draw_arrow(ax, 0.445, 0.65, 0.515, 0.56, M_SFG)
-    draw_arrow(ax, 0.465, 0.34, 0.515, 0.44, M_GATE)
-    draw_arrow(ax, 0.735, 0.51, 0.775, 0.51, M_GATE)
-    ax.text(0.50, 0.09, "端到端学习各字段的生成混合权重，检验自适应利用字段效用的边界", ha="center", fontsize=8.2, color=M_MUTED)
+    FIELD_SPECS = [
+        ("#8E9AA6", "user_id"),
+        ("#78A5CC", "item_id"),
+        ("#9BC48C", "genre / cat"),
+        ("#A38BB8", "title / subcat"),
+        ("#D88A82", "c_day_f"),
+        ("#DDB37C", "c_hour_c"),
+        ("#7FB5B5", "c_weekday_c"),
+        ("#C79CA8", "c_period_c"),
+    ]
+    TOK_COLS = [c for c, _ in FIELD_SPECS]
 
-    plt.tight_layout(pad=0.6)
+    # ===================== Outer Dashed Containers (leave y=0.01..0.085 for full legend strip) =====================
+    left_panel = FancyBboxPatch(
+        (0.010, 0.098), 0.680, 0.882,
+        boxstyle="round,pad=0.004,rounding_size=0.020",
+        facecolor=BG_BLUE, edgecolor=BD_BLUE, linestyle="--", linewidth=1.25, zorder=0
+    )
+    right_panel = FancyBboxPatch(
+        (0.706, 0.098), 0.284, 0.882,
+        boxstyle="round,pad=0.004,rounding_size=0.020",
+        facecolor=BG_ORANGE, edgecolor=BD_ORANGE, linestyle="--", linewidth=1.25, zorder=0
+    )
+    ax.add_patch(left_panel)
+    ax.add_patch(right_panel)
+
+    ax.text(0.350, 0.955, "(a) 监督式特征生成框架与双路解码设计（ReChorus CTR）",
+            ha="center", va="center", fontsize=12.2, weight="bold", color="#243B53")
+    ax.text(0.848, 0.955, "(b) 字段消融与轻量门控",
+            ha="center", va="center", fontsize=12.2, weight="bold", color="#7A4B1E")
+
+    # ===================== Panel (a): Top Input Groups =====================
+    input_specs = [
+        (0.028, 0.835, 0.178, 0.082, "身份字段 (ID)\nuser_id, item_id"),
+        (0.236, 0.835, 0.208, 0.082, "内容属性字段\ngenre/title 或 cat/subcat"),
+        (0.474, 0.835, 0.198, 0.082, "曝光上下文时间\nday, hour, weekday, period"),
+    ]
+    for x, y, w, h, txt in input_specs:
+        draw_box(ax, x, y, w, h, txt, fc="white", ec="#64748B", lw=0.95, fontsize=9.8)
+
+    draw_box(ax, 0.028, 0.742, 0.416, 0.052, "类别嵌入表查表  Embedding Lookup (d = 64)",
+             fc=FILL_ENC, ec="#486581", lw=1.0, fontsize=10.2, bold=True)
+    draw_box(ax, 0.474, 0.742, 0.198, 0.052, "线性投影 + 时间嵌入",
+             fc=FILL_ENC, ec="#486581", lw=1.0, fontsize=10.2, bold=True)
+
+    draw_arrow(ax, 0.117, 0.831, 0.117, 0.803, "#475569", lw=1.1)
+    draw_arrow(ax, 0.340, 0.831, 0.340, 0.803, "#475569", lw=1.1)
+    draw_arrow(ax, 0.573, 0.831, 0.573, 0.803, "#475569", lw=1.1)
+
+    # Raw field embedding token row (F = 8, crisp 1:1 physical squares)
+    t_sx = 0.020
+    t_sy = t_sx * aspect
+    draw_token_row(ax, 0.320, 0.656, TOK_COLS, size_x=t_sx, size_y=t_sy, gap=0.008, hatch=None)
+    ax.text(0.460, 0.674, "原始嵌入 $e_1,\\dots,e_8$\n拼接为 $x\\in\\mathbb{R}^{512}$",
+            ha="left", va="center", fontsize=9.8, color="#334155")
+    draw_arrow(ax, 0.236, 0.737, 0.280, 0.703, "#475569", lw=1.1)
+    draw_arrow(ax, 0.573, 0.737, 0.405, 0.703, "#475569", lw=1.1)
+
+    # ===================== SFG Feature Generator Bar =====================
+    draw_box(ax, 0.036, 0.552, 0.628, 0.058,
+             "SFG 特征生成器  $g_i = \\gamma\\,\\mathrm{ReLU}(W_i x)$  （无偏置 $512\\times 512$ 线性投影）",
+             fc=FILL_GEN, ec="#4A7745", lw=1.1, fontsize=10.1, bold=True)
+    draw_arrow(ax, 0.320, 0.646, 0.320, 0.620, "#4A7745", lw=1.2)
+
+    # Generated field embedding token row (hatched 1:1 physical squares)
+    draw_token_row(ax, 0.320, 0.470, TOK_COLS, size_x=t_sx, size_y=t_sy, gap=0.008, hatch="////")
+    ax.text(0.460, 0.488, "语境化生成嵌入\n$g_1,\\dots,g_8$",
+            ha="left", va="center", fontsize=9.8, color="#2E5930")
+    draw_arrow(ax, 0.320, 0.544, 0.320, 0.517, "#4A7745", lw=1.2)
+
+    # ===================== Left Branch: Symmetric Replacement Backbones =====================
+    draw_box(ax, 0.028, 0.340, 0.264, 0.068,
+             "对称替换骨干 (SFGFM / DeepFM / DCNv2)\n全部生成向量 $g_{1..8}$ 送入原骨干",
+             fc=FILL_BACK, ec="#6D5A82", lw=1.05, fontsize=9.3, bold=True)
+    draw_box(ax, 0.028, 0.244, 0.264, 0.052,
+             "原始一阶项 + 偏置（FM/DeepFM）",
+             fc="white", ec="#7A8A99", lw=0.9, fontsize=9.4)
+    draw_box(ax, 0.028, 0.140, 0.112, 0.056,
+             "Sigmoid → $\\hat{y}$",
+             fc=FILL_OUT, ec="#3B6998", lw=1.05, fontsize=9.8, bold=True)
+    draw_box(ax, 0.184, 0.140, 0.108, 0.056,
+             "BCE Loss\n端到端反传",
+             fc="#F7E4E1", ec="#B0665E", lw=1.0, fontsize=9.3, bold=True)
+
+    draw_arrow(ax, 0.240, 0.460, 0.160, 0.418, "#6D5A82", lw=1.1)
+    draw_arrow(ax, 0.160, 0.332, 0.160, 0.306, "#6D5A82", lw=1.1)
+    draw_arrow(ax, 0.084, 0.236, 0.084, 0.206, "#3B6998", lw=1.1)
+    draw_arrow(ax, 0.152, 0.168, 0.173, 0.168, "#B0665E", lw=1.1)
+
+    # ===================== Right Inset inside (a): True-Square Asymmetric Interaction Matrix =====================
+    mat_box = FancyBboxPatch(
+        (0.312, 0.114), 0.362, 0.328,
+        boxstyle="round,pad=0.004,rounding_size=0.016",
+        facecolor=BG_GREEN, edgecolor=BD_GREEN, linestyle="--", linewidth=1.15, zorder=1
+    )
+    ax.add_patch(mat_box)
+    ax.text(0.493, 0.422, "论文式非对称交互矩阵（SFGPaperFM，$i < j$）",
+            ha="center", va="center", fontsize=9.6, weight="bold", color="#2B5228", zorder=3)
+
+    n_f = 8
+    cx_cell = 0.0142
+    cy_cell = cx_cell * aspect
+    mx0 = 0.396
+    my_top = 0.362
+    ax.text(mx0 + n_f * cx_cell / 2, my_top + 0.039, "原始目标嵌入 $e_j$（列）",
+            ha="center", va="center", fontsize=8.8, color="#334155")
+    for j in range(n_f):
+        tok = FancyBboxPatch(
+            (mx0 + j * cx_cell + 0.0018, my_top + 0.005), cx_cell - 0.0036, cy_cell - 0.0062,
+            boxstyle="round,pad=0.0,rounding_size=0.0025",
+            facecolor=TOK_COLS[j], edgecolor="#334155", linewidth=0.55, zorder=4
+        )
+        ax.add_patch(tok)
+    ax.text(mx0 - 0.038, my_top - n_f * cy_cell / 2, "生成源 $g_i$（行）",
+            ha="center", va="center", fontsize=8.8, color="#2E5930", rotation=90)
+    for i in range(n_f):
+        yi = my_top - (i + 1) * cy_cell
+        tok = FancyBboxPatch(
+            (mx0 - cx_cell - 0.003, yi + 0.0031), cx_cell - 0.0036, cy_cell - 0.0062,
+            boxstyle="round,pad=0.0,rounding_size=0.0025",
+            facecolor="white", edgecolor=TOK_COLS[i], linewidth=0.8, hatch="////", zorder=4
+        )
+        ax.add_patch(tok)
+        for j in range(n_f):
+            fc = ACTIVE_CELL if i < j else "white"
+            rect = plt.Rectangle(
+                (mx0 + j * cx_cell, yi), cx_cell, cy_cell,
+                facecolor=fc, edgecolor="#5F7064", linewidth=0.5, zorder=3
+            )
+            ax.add_patch(rect)
+
+    # Mini matrix legend on right side of inset
+    lx = 0.540
+    sq_w = 0.015
+    sq_h = sq_w * aspect
+    for idx_l, (fc, ec, ht, ltxt) in enumerate([
+        (TOK_COLS[1], "#334155", None, "原始 $e_j$"),
+        ("white", TOK_COLS[1], "////", "生成 $g_i$"),
+        (ACTIVE_CELL, "#4A6648", None, "活跃内积\n$\\langle g_i, e_j\\rangle$"),
+    ]):
+        ly = 0.316 - idx_l * 0.068
+        sq = FancyBboxPatch(
+            (lx, ly), sq_w, sq_h,
+            boxstyle="round,pad=0.0,rounding_size=0.0025",
+            facecolor=fc, edgecolor=ec, linewidth=0.75, hatch=ht, zorder=4
+        )
+        ax.add_patch(sq)
+        ax.text(lx + sq_w + 0.007, ly + sq_h / 2, ltxt, ha="left", va="center", fontsize=8.8, color="#2B2D2F")
+
+    ax.text(0.493, 0.134, "前缀和等价实现 $\\sum_{i<j}\\langle g_i,e_j\\rangle$，复杂度 $O(Fd)$",
+            ha="center", va="center", fontsize=9.0, color="#3A5938")
+
+    draw_arrow(ax, 0.420, 0.460, 0.455, 0.445, "#4A7745", lw=1.1)
+
+    # ===================== Panel (b) Top: Per-Field Counterfactual Ablation =====================
+    ab_box = FancyBboxPatch(
+        (0.720, 0.598), 0.256, 0.324,
+        boxstyle="round,pad=0.004,rounding_size=0.015",
+        facecolor="white", edgecolor="#D4B48C", linewidth=1.0, zorder=1
+    )
+    ax.add_patch(ab_box)
+    ax.text(0.848, 0.900, "1. 逐字段反事实消融（冻结权重）",
+            ha="center", va="center", fontsize=10.0, weight="bold", color="#7A4B1E")
+    ax.text(0.848, 0.858, "单次仅将第 $k$ 字段还原为原始 $e_k$",
+            ha="center", va="center", fontsize=9.0, color=M_MUTED)
+
+    b_sx = 0.018
+    b_sy = b_sx * aspect
+    draw_token_row(ax, 0.848, 0.784, TOK_COLS, size_x=b_sx, size_y=b_sy, gap=0.006, hatch="////",
+                   box_pad_x=0.008, box_pad_y=0.009, restore_idx=3)
+    ax.annotate(
+        "还原 $e_k$", xy=(0.835, 0.774), xytext=(0.774, 0.726),
+        arrowprops=dict(arrowstyle="->", color="#C0564B", lw=1.05),
+        fontsize=9.1, weight="bold", color="#C0564B", ha="center"
+    )
+    draw_box(ax, 0.738, 0.614, 0.220, 0.084,
+             "反事实边际效用评估\n$\\Delta\\mathrm{AUC}_k = \\mathrm{AUC}_{\\mathrm{full}} - \\mathrm{AUC}_{\\mathrm{restore}(k)}$\n正：生成有益 | 负：原始更优",
+             fc="#FDF6EE", ec="#CFA06E", lw=0.9, fontsize=8.6)
+    draw_arrow(ax, 0.848, 0.772, 0.848, 0.708, "#8C6239", lw=1.05)
+
+    # ===================== Panel (b) Bottom: Lightweight Adaptive Field Gate (UtilitySFG) =====================
+    gt_box = FancyBboxPatch(
+        (0.720, 0.114), 0.256, 0.462,
+        boxstyle="round,pad=0.004,rounding_size=0.015",
+        facecolor="white", edgecolor="#B8A3C4", linewidth=1.0, zorder=1
+    )
+    ax.add_patch(gt_box)
+    ax.text(0.848, 0.553, "2. 轻量自适应字段门控（UtilitySFG）",
+            ha="center", va="center", fontsize=9.8, weight="bold", color="#5B4469")
+
+    draw_box(ax, 0.738, 0.470, 0.094, 0.050, "原始嵌入 $e_i$",
+             fc="#ECEFF1", ec="#64748B", lw=0.9, fontsize=9.2)
+    draw_box(ax, 0.864, 0.470, 0.094, 0.050, "生成嵌入 $g_i$",
+             fc=FILL_GEN, ec="#4A7745", lw=0.9, fontsize=9.2)
+
+    draw_box(ax, 0.738, 0.360, 0.220, 0.068,
+             "跨字段共享门控 MLP\n$[e_i; g_i] \\to 32 \\to 1$，仅 +4,161 参\n$\\alpha_i = \\sigma(\\cdot) \\in (0, 1)$",
+             fc=FILL_GATE, ec="#C48B54", lw=1.0, fontsize=8.9, bold=True)
+
+    draw_box(ax, 0.738, 0.258, 0.220, 0.060,
+             "逐样本逐字段融合\n$\\tilde{e}_i = (1 - \\alpha_i)e_i + \\alpha_i g_i$",
+             fc=FILL_BACK, ec="#7D6491", lw=1.0, fontsize=9.3, bold=True)
+
+    draw_token_row(ax, 0.848, 0.184, TOK_COLS, size_x=b_sx, size_y=b_sy, gap=0.006, hatch="..",
+                   box_pad_x=0.008, box_pad_y=0.007)
+    ax.text(0.848, 0.138, "融合向量 $\\tilde{e}_{1..8}$ 送入原 CTR 骨干\n由点击 BCE 损失联合训练",
+            ha="center", va="center", fontsize=8.9, color="#4A3B56")
+
+    draw_arrow(ax, 0.785, 0.462, 0.815, 0.436, "#64748B", lw=1.0)
+    draw_arrow(ax, 0.911, 0.462, 0.880, 0.436, "#4A7745", lw=1.0)
+    draw_arrow(ax, 0.848, 0.352, 0.848, 0.328, "#9A6B3F", lw=1.1)
+    draw_arrow(ax, 0.848, 0.250, 0.848, 0.226, "#7D6491", lw=1.1)
+
+    draw_arrow(ax, 0.684, 0.488, 0.716, 0.488, "#6B7985", lw=1.25)
+
+    # ===================== Full-Width Bottom Legend Bar (8 Field Colors + 3 Token States) =====================
+    legend_bar = FancyBboxPatch(
+        (0.010, 0.012), 0.980, 0.068,
+        boxstyle="round,pad=0.002,rounding_size=0.012",
+        facecolor="#F8F9FA", edgecolor="#CBD5E1", linestyle="-", linewidth=0.9, zorder=1
+    )
+    ax.add_patch(legend_bar)
+
+    # Row 1 (upper half of legend bar): 8 Field Colors
+    ax.text(0.022, 0.059, "字段图例：", ha="left", va="center", fontsize=8.9, weight="bold", color="#334155")
+    lsq_w = 0.0135
+    lsq_h = lsq_w * aspect
+    xs_fields = [0.095, 0.195, 0.295, 0.415, 0.545, 0.648, 0.752, 0.880]
+    for (col, fname), xf in zip(FIELD_SPECS, xs_fields):
+        sq = FancyBboxPatch(
+            (xf, 0.059 - lsq_h / 2), lsq_w, lsq_h,
+            boxstyle="round,pad=0.0,rounding_size=0.002",
+            facecolor=col, edgecolor="#334155", linewidth=0.65, zorder=3
+        )
+        ax.add_patch(sq)
+        ax.text(xf + lsq_w + 0.006, 0.059, fname, ha="left", va="center", fontsize=8.6, color="#2B2D2F")
+
+    # Row 2 (lower half of legend bar): Token Representation States
+    ax.text(0.022, 0.028, "表征状态：", ha="left", va="center", fontsize=8.9, weight="bold", color="#334155")
+    state_specs = [
+        (0.095, "#78A5CC", "#334155", None, "实心方块：原始嵌入 $e_i$"),
+        (0.305, "white", "#4A7745", "////", "斜线方块：SFG 生成嵌入 $g_i$"),
+        (0.545, "white", "#7D6491", "..", "点纹方块：门控融合嵌入 $\\tilde{e}_i$"),
+        (0.790, ACTIVE_CELL, "#4A6648", None, "绿格：非对称活跃内积 $\\langle g_i, e_j\\rangle$"),
+    ]
+    for xs, fc, ec, ht, stxt in state_specs:
+        sq = FancyBboxPatch(
+            (xs, 0.028 - lsq_h / 2), lsq_w, lsq_h,
+            boxstyle="round,pad=0.0,rounding_size=0.002",
+            facecolor=fc, edgecolor=ec, linewidth=0.8, hatch=ht, zorder=3
+        )
+        ax.add_patch(sq)
+        ax.text(xs + lsq_w + 0.006, 0.028, stxt, ha="left", va="center", fontsize=8.6, color="#2B2D2F")
+
     fig.savefig(OUT_DIR / "fig1_sfg_paradigms.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
