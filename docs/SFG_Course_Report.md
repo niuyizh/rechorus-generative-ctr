@@ -12,9 +12,9 @@
 
 在新闻推荐与信息流分发中，系统受算力与时延限制，通常先从海量物品库召回候选，再由精排模型综合多源特征估计条件点击概率 *P*(*y* = 1 | *u*, *i*, *c*)。仅依赖物品热度或平均评分无法区分个体偏好，仅依赖用户和物品 ID 又容易过拟合高频共现；只有把身份、内容属性与上下文时间等稀疏多字段联合建模，才可能让相同物品在不同用户和场景下获得区分度更高的预测。本文聚焦离线点式二分类 CTR 评估，不将测试 AUC 变化直接等同于线上点击率收益。
 
-传统 CTR 模型为各字段学习独立嵌入，再以显式或隐式交互网络组合它们。FM 将稀疏类别投影为稠密向量，以字段对内积高效建模二阶交互；DeepFM 在 FM 旁并联共享嵌入的深层分支，兼顾低阶与非线性高阶关系；DCNv2 通过显式交叉层与深层分支协同建模有界高阶关系。三者在 ReChorus CTR 任务中代表浅层二阶、宽深并联与显式高阶交叉三类主流骨干，适合用于系统检验生成式范式的跨骨干稳健性。
+传统 CTR 模型为各字段学习独立嵌入，再以显式或隐式交互网络组合它们。FM [1] 将稀疏类别投影为稠密向量，以字段对内积高效建模二阶交互；DeepFM [2] 在 FM 旁并联共享嵌入的深层分支，兼顾低阶与非线性高阶关系；DCNv2 [3] 通过显式交叉层与深层分支协同建模有界高阶关系。三者在 ReChorus CTR 任务中代表浅层二阶、宽深并联与显式高阶交叉三类主流骨干，适合用于系统检验生成式范式的跨骨干稳健性。
 
-Yin 等人［1］指出，静态原始嵌入反复直接参与交互，可能出现维度退化或交互两侧信息冗余。他们提出监督式特征生成范式：基于全部原始字段构造样本相关的生成表示，再与目标嵌入配对解码，全程由点击标签端到端监督，既不采样新物品 ID，也不引入独立重建损失。原论文使用 FuxiCTR 与 Criteo、Avazu；本文在 ReChorus［2］及其内置 CTR 流程中移植并对照，重点检验该方法跨框架与跨数据分布时的表现、失效边界与作用机理。
+Yin 等人 [4] 指出，静态原始嵌入反复直接参与交互，可能出现维度退化或交互两侧信息冗余。他们提出监督式特征生成范式：基于全部原始字段构造样本相关的生成表示，再与目标嵌入配对解码，全程由点击标签端到端监督，既不采样新物品 ID，也不引入独立重建损失。原论文使用 FuxiCTR 与 Criteo、Avazu；本文在 ReChorus [5] 及其内置 CTR 流程中移植并对照，重点检验该方法跨框架与跨数据分布时的表现、失效边界与作用机理。
 
 ## 2. 模型原理与实现
 
@@ -38,9 +38,9 @@ Yin 等人［1］指出，静态原始嵌入反复直接参与交互，可能出
 
 ## 3. 数据与实验设置
 
-两套数据均来自 ReChorus 随附 CTR 预处理流程，并脚本化以保证可复现。MovieLens-1M 原始为 1–5 分显式评分，按框架约定将 ≥ 4 分记为正例、其余为负例，不从未评分电影补采负样本；过滤频次小于 5 的实体后，按日期跨度的 80% 与 90% 切分 `train`、`dev`、`test`，并过滤测试中训练未见的实体，得训练 988,826、验证 5,425、测试 5,224 条。输入含用户与电影 ID、类型、标题编码及日期（连续浮点）、小时、星期和时段 8 个字段，反映评分二值化任务的迁移特性。
+两套数据均来自 ReChorus 随附 CTR 预处理流程，并脚本化以保证可复现。MovieLens-1M [6] 原始为 1–5 分显式评分，按框架约定将 ≥ 4 分记为正例、其余为负例，不从未评分电影补采负样本；过滤频次小于 5 的实体后，按日期跨度的 80% 与 90% 切分 `train`、`dev`、`test`，并过滤测试中训练未见的实体，得训练 988,826、验证 5,425、测试 5,224 条。输入含用户与电影 ID、类型、标题编码及日期（连续浮点）、小时、星期和时段 8 个字段，反映评分二值化任务的迁移特性。
 
-MIND-Large 读取官方有标签训练和验证档案，将新闻曝光列表拆成候选级记录并保留原始点击标签。迭代过滤低频实体后，以日序号 ≤ 5（前六天）为训练集，后续曝光按时间与会话划分为验证与测试集，同样过滤训练未见实体，得训练 83,396,057、验证 6,059,142、测试 5,649,538 条。新闻主类别与子类别替代电影类型与标题，其余字段同上。两组均考察已见实体条件下的时间外推，不涵盖冷启动评估。
+MIND-Large [7] 读取官方有标签训练和验证档案，将新闻曝光列表拆成候选级记录并保留原始点击标签。迭代过滤低频实体后，以日序号 ≤ 5（前六天）为训练集，后续曝光按时间与会话划分为验证与测试集，同样过滤训练未见实体，得训练 83,396,057、验证 6,059,142、测试 5,649,538 条。新闻主类别与子类别替代电影类型与标题，其余字段同上。两组均考察已见实体条件下的时间外推，不涵盖冷启动评估。
 
 所有对照保持骨干配置与训练超参数一致，不因加入生成器单独调参。优化器为 Adam，训练与评估批大小 1024，上限 200 轮，早停耐心值 10。MovieLens 学习率 0.001、权重衰减 0.0001；MIND 上 FM/DeepFM 学习率 0.0005、DCNv2 为 0.002，权重衰减 0。DeepFM 深层宽度分别为 `[512, 128]` 与 `[512, 64]`（dropout 0.2）；DCNv2 深层均为三层 256、三层交叉，两套数据分别用并联全秩与堆叠混合交叉。全部主实验与扩展门控实验均固定随机种子 0、1、2，完成 3/3 独立运行并报告均值与样本标准差。
 
@@ -111,7 +111,7 @@ MINDCTR 上，论文式解码已有 3/3 个成对种子：相较 FM，AUC 差 -0
 
 ### 5.2 表示几何与有效秩诊断
 
-为解释 MIND `SFGFM` 的近零消融现象并检验原论文的「降冗余」假设，我们在测试批次采集原始、生成及骨干张量（至多 65,536 条，取至多 4,096 条中心化样本做 SVD），以归一化奇异值熵的指数作为有效秩，并计算同一样本的平均余弦与展平 Pearson 相关性，结果如图 5 所示。
+为解释 MIND `SFGFM` 的近零消融现象并检验原论文的“降冗余”假设，我们在测试批次采集原始、生成及骨干张量（至多 65,536 条，取至多 4,096 条中心化样本做 SVD），以归一化奇异值熵的指数作为有效秩，并计算同一样本的平均余弦与展平 Pearson 相关性，结果如图 5 所示。
 
 ![图 5  表示几何诊断：原始嵌入 / 生成嵌入 / 骨干张量有效秩变化与原始-生成相关性](figures/fig5_representation_diagnostics.png)
 
@@ -144,7 +144,7 @@ MINDCTR 上，论文式解码已有 3/3 个成对种子：相较 FM，AUC 差 -0
 
 ## 6. 结论与局限
 
-本文在 ReChorus 中完成了监督式特征生成范式的完整移植、三类同任务基线对照（42 次主实验）、逐字段反事实消融、表示几何诊断及轻量门控探索（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，对称 `SFGFM` 跨数据集稳定优于 `FM` 并在 MIND 上获全场最佳，论文式非对称 `SFGPaperFM` 在 MovieLens 获益但在 MIND 退化，直接全字段替换会损伤 MIND 上的深层与交叉骨干；（2）**字段生成效用假说获得支持（Supported）**，多组模型下字段边际效用差异显著，且表示诊断发现 MIND `SFGFM` 的二阶坍缩现象，驳斥了「低相关或高有效秩必然提分」的简单归因；（3）共享轻量门控 `UtilitySFG` 在三组受损深层/交叉骨干上有效拉回 AUC（`UtilitySFGDCNv2` 取得 MovieLens 全场最优），但在纯生成已占优的 FM 上失效。
+本文在 ReChorus 中完成了监督式特征生成范式的完整移植、三类同任务基线对照（42 次主实验）、逐字段反事实消融、表示几何诊断及轻量门控探索（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，对称 `SFGFM` 跨数据集稳定优于 `FM` 并在 MIND 上获全场最佳，论文式非对称 `SFGPaperFM` 在 MovieLens 获益但在 MIND 退化，直接全字段替换会损伤 MIND 上的深层与交叉骨干；（2）**字段生成效用假说获得支持（Supported）**，多组模型下字段边际效用差异显著，且表示诊断发现 MIND `SFGFM` 的二阶坍缩现象，驳斥了“低相关或高有效秩必然提分”的简单归因；（3）共享轻量门控 `UtilitySFG` 在三组受损深层/交叉骨干上有效拉回 AUC（`UtilitySFGDCNv2` 取得 MovieLens 全场最优），但在纯生成已占优的 FM 上失效。
 
 主要局限在于 MovieLens 评分代理标签与真实点击的语义差距、两套数据均过滤未见实体而无法评估冷启动、三组种子对高方差项估计有限，以及单字段还原未做等范数控制。后续可在验证集上结合字段专属门控或范数归一化先验实现选择性生成，并补做等范数替换、联合消融与冷启动分桶评测。
 
@@ -158,10 +158,10 @@ MINDCTR 上，论文式解码已有 3/3 个成对种子：相较 FM，AUC 差 -0
 
 ## 参考文献
 
-1. Yin M., Pan J., Wang H., et al. [From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models](https://proceedings.mlr.press/v267/yin25c.html). ICML, 2025, PMLR 267: 72393–72413.
-2. Li J., Li H., He Z., et al. [ReChorus2.0: A Modular and Task-Flexible Recommendation Library](https://arxiv.org/abs/2405.18058). RecSys, 2024.
-3. Rendle S. [Factorization Machines](https://doi.org/10.1109/ICDM.2010.127). ICDM, 2010.
-4. Guo H., Tang R., Ye Y., et al. [DeepFM: A Factorization-Machine based Neural Network for CTR Prediction](https://ijcai.org/proceedings/2017/239). IJCAI, 2017.
-5. Wang R., Shivanna R., Cheng D. Z., et al. [DCN V2: Improved Deep & Cross Network and Practical Lessons for Web-scale Learning to Rank Systems](https://arxiv.org/abs/2008.13535). The Web Conference, 2021.
+1. Rendle S. [Factorization Machines](https://doi.org/10.1109/ICDM.2010.127). ICDM, 2010.
+2. Guo H., Tang R., Ye Y., et al. [DeepFM: A Factorization-Machine based Neural Network for CTR Prediction](https://ijcai.org/proceedings/2017/239). IJCAI, 2017.
+3. Wang R., Shivanna R., Cheng D. Z., et al. [DCN V2: Improved Deep & Cross Network and Practical Lessons for Web-scale Learning to Rank Systems](https://arxiv.org/abs/2008.13535). The Web Conference, 2021.
+4. Yin M., Pan J., Wang H., et al. [From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models](https://proceedings.mlr.press/v267/yin25c.html). ICML, 2025, PMLR 267: 72393–72413.
+5. Li J., Li H., He Z., et al. [ReChorus2.0: A Modular and Task-Flexible Recommendation Library](https://arxiv.org/abs/2405.18058). RecSys, 2024.
 6. Harper F. M., Konstan J. A. [The MovieLens Datasets: History and Context](https://doi.org/10.1145/2827872). ACM TIIS, 2015.
 7. Wu F., Qiao Y., Chen J.-H., et al. [MIND: A Large-scale Dataset for News Recommendation](https://aclanthology.org/2020.acl-main.331/). ACL, 2020.

@@ -237,14 +237,27 @@ figure.academic-fig figcaption {
   text-align: center;
 }
 ol.refs {
-  padding-left: 18pt;
+  list-style: none;
+  padding-left: 0;
   margin: 4pt 0 0 0;
   font-size: 9.4pt;
   line-height: 1.48;
+  counter-reset: ref-item;
 }
 ol.refs li {
-  margin-bottom: 3.5pt;
+  counter-increment: ref-item;
+  position: relative;
+  padding-left: 24pt;
+  margin-bottom: 4pt;
   text-align: justify;
+}
+ol.refs li::before {
+  content: "[" counter(ref-item) "]";
+  position: absolute;
+  left: 0;
+  width: 20pt;
+  text-align: left;
+  font-family: 'Times New Roman', 'Liberation Serif', serif;
 }
 a, a:link, a:visited {
   color: #1a3a52;
@@ -762,7 +775,7 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 从表~\\ref{{tab:ablation}} 与图~\\ref{{fig:ablation}} 可以看到明显的字段异质性。MIND 上，SFGDeepFM 字段平均 $\\Delta\\mathrm{{AUC}}$ 跨度达 0.0310，\\texttt{{user\\_id}} 效用最高（$+0.0290$），而还原 \\texttt{{c\\_hour\\_c}} 时两项均值均略改善（跨种子方差大于均值）；SFGDCNv2 跨度为 0.0175，还原 \\texttt{{item\\_id}} 使 AUC 降 0.0109，但将新闻子类别 \\texttt{{i\\_subcategory\\_c}} 还原为原始嵌入后，三组种子一致提升 AUC（平均 $+0.0066$）并降低 LogLoss（$-0.0027$）。MovieLens 上连续日期字段 \\texttt{{c\\_day\\_f}} 扰动最大（SFGFM 下 $\\Delta\\mathrm{{AUC}}=+0.1541$），因连续投影与生成向量存在幅值差异，该跌幅混杂了尺度失配与语境损失。相反，MIND SFGFM 字段跨度仅约 $2.5\\times 10^{{-7}}$，单字段还原几乎无影响。
 
 \\subsection{{表示几何与有效秩诊断}}
-为解释 MIND SFGFM 的近零消融现象并检验原论文的「降冗余」假设，我们在测试批次采集原始、生成及骨干张量（至多 65,536 条，取至多 4,096 条中心化样本做 SVD），以归一化奇异值熵的指数作为有效秩，并计算同一样本的平均余弦与展平 Pearson 相关性，结果如图~\\ref{{fig:repr}} 所示。
+为解释 MIND SFGFM 的近零消融现象并检验原论文的“降冗余”假设，我们在测试批次采集原始、生成及骨干张量（至多 65,536 条，取至多 4,096 条中心化样本做 SVD），以归一化奇异值熵的指数作为有效秩，并计算同一样本的平均余弦与展平 Pearson 相关性，结果如图~\\ref{{fig:repr}} 所示。
 
 \\begin{{figure}}[htbp]
 \\centering
@@ -807,7 +820,7 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 结合表~\\ref{{tab:utility}} 与图~\\ref{{fig:utility}}(a)--(d) 可见，完整的 3/3 跨数据集结果呈现规律的双向分化。一方面，在无门控 SFG 造成排序退化的深层/交叉骨干上，门控实现了显著修复：MIND 上 UtilitySFGDCNv2 相对 SFGDCNv2 提升 $+0.01007$ AUC（$0.6174\\to 0.6275$，三组全正，逼近基线 0.6289），UtilitySFGDeepFM 提升 $+0.00613$ AUC（$0.6203\\to 0.6265$，三组全正，同时 LogLoss 0.1785 显著优于基线 0.1976）；MovieLens 上 UtilitySFGDCNv2 双指标改善（$+0.00523$ AUC、$-0.00150$ LogLoss），以 \\textbf{{0.7906 AUC 和 0.5563 LogLoss}} 超越原始 DCNv2 基线（0.7904 / 0.5676）并取得 MovieLens 全场最优。另一方面，在纯生成已占优的 FM 与 ML DeepFM 上，门控反而拖累性能：两套数据上的 UtilitySFGFM 分别下降 $-0.02137$ 与 $-0.01320$ AUC 且 LogLoss 恶化，未能保住 SFGFM 的主要收益。这表明仅靠点击损失端到端训练跨字段共享小网络，难以兼顾不同量纲字段并自动对齐反事实效用，其作用更接近高复杂度骨干中的回撤安全阀。
 
 \\section{{结论与局限}}
-本文在 ReChorus 中完成了监督式特征生成范式的完整移植、三类同任务基线对照（42 次主实验）、逐字段反事实消融、表示几何诊断及轻量门控探索（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，对称 SFGFM 跨数据集稳定优于 FM 并在 MIND 上获全场最佳，论文式非对称 SFGPaperFM 在 MovieLens 获益但在 MIND 退化，直接全字段替换会损伤 MIND 上的深层与交叉骨干；（2）\\textbf{{字段生成效用假说获得支持（Supported）}}，多组模型下字段边际效用差异显著，且表示诊断发现 MIND SFGFM 的二阶坍缩现象，驳斥了「低相关或高有效秩必然提分」的简单归因；（3）共享轻量门控 UtilitySFG 在三组受损深层/交叉骨干上有效拉回 AUC（UtilitySFGDCNv2 取得 MovieLens 全场最优），但在纯生成已占优的 FM 上失效。
+本文在 ReChorus 中完成了监督式特征生成范式的完整移植、三类同任务基线对照（42 次主实验）、逐字段反事实消融、表示几何诊断及轻量门控探索（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，对称 SFGFM 跨数据集稳定优于 FM 并在 MIND 上获全场最佳，论文式非对称 SFGPaperFM 在 MovieLens 获益但在 MIND 退化，直接全字段替换会损伤 MIND 上的深层与交叉骨干；（2）\\textbf{{字段生成效用假说获得支持（Supported）}}，多组模型下字段边际效用差异显著，且表示诊断发现 MIND SFGFM 的二阶坍缩现象，驳斥了“低相关或高有效秩必然提分”的简单归因；（3）共享轻量门控 UtilitySFG 在三组受损深层/交叉骨干上有效拉回 AUC（UtilitySFGDCNv2 取得 MovieLens 全场最优），但在纯生成已占优的 FM 上失效。
 
 主要局限在于 MovieLens 评分代理标签与真实点击的语义差距、两套数据均过滤未见实体而无法评估冷启动、三组种子对高方差项估计有限，以及单字段还原未做等范数控制。后续可在验证集上结合字段专属门控或范数归一化先验实现选择性生成，并补做等范数替换、联合消融与冷启动分桶评测。
 
@@ -815,11 +828,11 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 {credits_tex}
 
 \\begin{{thebibliography}}{{7}}
-\\bibitem{{yin2025sfg}} Yin M., Pan J., Wang H., et al. From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models. ICML, 2025, PMLR 267: 72393--72413.
-\\bibitem{{li2024rechorus2}} Li J., Li H., He Z., et al. ReChorus2.0: A Modular and Task-Flexible Recommendation Library. RecSys, 2024.
 \\bibitem{{rendle2010fm}} Rendle S. Factorization Machines. ICDM, 2010.
 \\bibitem{{guo2017deepfm}} Guo H., Tang R., Ye Y., et al. DeepFM: A Factorization-Machine based Neural Network for CTR Prediction. IJCAI, 2017.
 \\bibitem{{wang2021dcnv2}} Wang R., Shivanna R., Cheng D. Z., et al. DCN V2: Improved Deep \\& Cross Network and Practical Lessons for Web-scale Learning to Rank Systems. WWW, 2021.
+\\bibitem{{yin2025sfg}} Yin M., Pan J., Wang H., et al. From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models. ICML, 2025, PMLR 267: 72393--72413.
+\\bibitem{{li2024rechorus2}} Li J., Li H., He Z., et al. ReChorus2.0: A Modular and Task-Flexible Recommendation Library. RecSys, 2024.
 \\bibitem{{harper2015ml}} Harper F. M., Konstan J. A. The MovieLens Datasets: History and Context. ACM TIIS, 2015.
 \\bibitem{{wu2020mind}} Wu F., Qiao Y., Chen J.-H., et al. MIND: A Large-scale Dataset for News Recommendation. ACL, 2020.
 \\end{{thebibliography}}
@@ -858,7 +871,21 @@ def convert_figures(body, figures_root, for_docx=False, max_width_px=610):
 
 
 def link_cross_references(html_body):
-    """Turn body-text references (图 N, 表 N, 式 (N)) into clickable internal PDF anchors outside captions."""
+    """Turn body-text references (图 N, 表 N, 式 (N), [N]) into clickable internal PDF anchors."""
+    # Add anchors to each reference item inside <ol class="refs">
+    ref_counter = [0]
+
+    def add_ref_id(match):
+        ref_counter[0] += 1
+        return f'<li id="ref-{ref_counter[0]}">'
+
+    html_body = re.sub(
+        r'(<ol class="refs">)(.*?)(</ol>)',
+        lambda m: m.group(1) + re.sub(r"<li>", add_ref_id, m.group(2)) + m.group(3),
+        html_body,
+        flags=re.S,
+    )
+
     def link_paragraph(m):
         p_open, inner, p_close = m.group(1), m.group(2), m.group(3)
         if 'class="table-caption"' in p_open or 'class="table-note"' in p_open:
@@ -866,6 +893,7 @@ def link_cross_references(html_body):
         inner = re.sub(r"(?<!>)(图\s*([1-6]))", r'<a href="#fig-\2" style="color:inherit;text-decoration:none;">\1</a>', inner)
         inner = re.sub(r"(?<!>)(表\s*([1-3]))", r'<a href="#tab-\2" style="color:inherit;text-decoration:none;">\1</a>', inner)
         inner = re.sub(r"(?<!>)(式\s*\(([1-4])\))", r'<a href="#eq-\2" style="color:inherit;text-decoration:none;">\1</a>', inner)
+        inner = re.sub(r"(?<!>)\[([1-7])\]", r'<a href="#ref-\1" style="color:inherit;text-decoration:none;">[\1]</a>', inner)
         return f"{p_open}{inner}{p_close}"
 
     return re.sub(r"(<p\b[^>]*>)(.*?)(</p>)", link_paragraph, html_body, flags=re.S)

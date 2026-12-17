@@ -126,6 +126,49 @@ def draw_arrow(ax, x1, y1, x2, y2, color="#5A5F66", lw=1.1):
     ax.add_patch(arr)
 
 
+def draw_snowflake(ax, cx, cy, rx=0.0085, aspect=1.74, color="#5B9BD5", lw=1.05):
+    """Draw a crisp 6-spoke vector snowflake icon (Frozen weights)."""
+    ry = rx * aspect
+    for deg in range(0, 180, 30):
+        if deg % 60 != 0:
+            continue
+        ang = np.deg2rad(deg)
+        dx, dy = np.cos(ang) * rx, np.sin(ang) * ry
+        ax.plot([cx - dx, cx + dx], [cy - dy, cy + dy], color=color, lw=lw, solid_capstyle="round", zorder=6)
+        # Small crystal ticks near both tips
+        for sign in (-1, 1):
+            bx, by = cx + sign * 0.62 * dx, cy + sign * 0.62 * dy
+            for delta in (-48, 48):
+                a2 = ang + np.deg2rad(delta)
+                tx = bx + sign * 0.34 * rx * np.cos(a2)
+                ty = by + sign * 0.34 * ry * np.sin(a2)
+                ax.plot([bx, tx], [by, ty], color=color, lw=lw * 0.85, solid_capstyle="round", zorder=6)
+    ax.scatter([cx], [cy], s=7, color=color, zorder=7)
+
+
+def draw_flame(ax, cx, cy, rx=0.0075, aspect=1.74):
+    """Draw a crisp layered vector flame icon (Trainable parameters)."""
+    ry = rx * aspect
+    t = np.linspace(0, 2 * np.pi, 48)
+    # Outer terracotta-orange flame tear-shape
+    ox = cx + rx * np.sin(t) * (0.85 - 0.28 * np.cos(t))
+    oy = cy + ry * (-0.75 * np.cos(t) + 0.30 * np.cos(2 * t) * 0.25)
+    # Better parametric teardrop pointing up
+    u = np.linspace(0, 1, 25)
+    right_x = rx * np.sin(u * np.pi) * (1.0 - 0.35 * u)
+    y_pts = cy - ry * 0.85 + (ry * 1.90) * u
+    xs_out = np.concatenate([cx + right_x, cx - right_x[::-1]])
+    ys_out = np.concatenate([y_pts, y_pts[::-1]])
+    ax.fill(xs_out, ys_out, facecolor="#DF6D41", edgecolor="#B84B24", linewidth=0.55, zorder=6)
+    # Inner golden core
+    rx_in, ry_in = rx * 0.50, ry * 0.54
+    right_xi = rx_in * np.sin(u * np.pi) * (1.0 - 0.30 * u)
+    y_ptsi = cy - ry * 0.65 + (ry_in * 1.85) * u
+    xs_in = np.concatenate([cx + right_xi, cx - right_xi[::-1]])
+    ys_in = np.concatenate([y_ptsi, y_ptsi[::-1]])
+    ax.fill(xs_in, ys_in, facecolor="#F7C96B", edgecolor="none", zorder=7)
+
+
 def draw_token_row(ax, cx, y, colors, size_x=0.020, size_y=0.036, gap=0.006, hatch=None, ec="#3A3F45",
                    box_pad_x=0.010, box_pad_y=0.010, show_container=True, label_below=None,
                    restore_idx=None):
@@ -252,6 +295,7 @@ def plot_fig1_architecture():
     draw_box(ax, 0.036, 0.552, 0.628, 0.058,
              "SFG 特征生成器  $g_i = \\gamma\\,\\mathrm{ReLU}(W_i x)$  （无偏置 $512\\times 512$ 线性投影）",
              fc=FILL_GEN, ec="#4A7745", lw=1.1, fontsize=10.1, bold=True)
+    draw_flame(ax, 0.646, 0.581, rx=0.0072, aspect=aspect)
     draw_arrow(ax, 0.320, 0.646, 0.320, 0.620, "#4A7745", lw=1.2)
 
     # Generated field embedding token row (hatched 1:1 physical squares)
@@ -351,8 +395,9 @@ def plot_fig1_architecture():
         facecolor="white", edgecolor="#D4B48C", linewidth=1.0, zorder=1
     )
     ax.add_patch(ab_box)
-    ax.text(0.848, 0.900, "1. 逐字段反事实消融（冻结权重）",
-            ha="center", va="center", fontsize=10.0, weight="bold", color="#7A4B1E")
+    ax.text(0.838, 0.900, "1. 逐字段反事实消融",
+            ha="center", va="center", fontsize=10.2, weight="bold", color="#7A4B1E")
+    draw_snowflake(ax, 0.946, 0.900, rx=0.0092, aspect=aspect, color="#4E8CC7", lw=1.15)
     ax.text(0.848, 0.858, "单次仅将第 $k$ 字段还原为原始 $e_k$",
             ha="center", va="center", fontsize=9.0, color=M_MUTED)
 
@@ -388,6 +433,7 @@ def plot_fig1_architecture():
     draw_box(ax, 0.738, 0.360, 0.220, 0.068,
              "跨字段共享门控 MLP\n$[e_i; g_i] \\to 32 \\to 1$，仅 +4,161 参\n$\\alpha_i = \\sigma(\\cdot) \\in (0, 1)$",
              fc=FILL_GATE, ec="#C48B54", lw=1.0, fontsize=8.9, bold=True)
+    draw_flame(ax, 0.944, 0.410, rx=0.0068, aspect=aspect)
 
     draw_box(ax, 0.738, 0.258, 0.220, 0.060,
              "逐样本逐字段融合\n$\\tilde{e}_i = (1 - \\alpha_i)e_i + \\alpha_i g_i$",
@@ -405,7 +451,7 @@ def plot_fig1_architecture():
 
     draw_arrow(ax, 0.684, 0.488, 0.716, 0.488, "#6B7985", lw=1.25)
 
-    # ===================== Full-Width Bottom Legend Bar (8 Field Colors + 3 Token States) =====================
+    # ===================== Full-Width Bottom Legend Bar (Clean Icon + Label Only) =====================
     legend_bar = FancyBboxPatch(
         (0.010, 0.012), 0.980, 0.068,
         boxstyle="round,pad=0.002,rounding_size=0.012",
@@ -413,11 +459,10 @@ def plot_fig1_architecture():
     )
     ax.add_patch(legend_bar)
 
-    # Row 1 (upper half of legend bar): 8 Field Colors
-    ax.text(0.022, 0.059, "字段图例：", ha="left", va="center", fontsize=8.9, weight="bold", color="#334155")
-    lsq_w = 0.0135
+    # Row 1: 8 Field Color Tokens (evenly distributed, no redundant header)
+    lsq_w = 0.014
     lsq_h = lsq_w * aspect
-    xs_fields = [0.095, 0.195, 0.295, 0.415, 0.545, 0.648, 0.752, 0.880]
+    xs_fields = [0.030, 0.145, 0.258, 0.390, 0.535, 0.648, 0.762, 0.888]
     for (col, fname), xf in zip(FIELD_SPECS, xs_fields):
         sq = FancyBboxPatch(
             (xf, 0.059 - lsq_h / 2), lsq_w, lsq_h,
@@ -425,15 +470,14 @@ def plot_fig1_architecture():
             facecolor=col, edgecolor="#334155", linewidth=0.65, zorder=3
         )
         ax.add_patch(sq)
-        ax.text(xf + lsq_w + 0.006, 0.059, fname, ha="left", va="center", fontsize=8.6, color="#2B2D2F")
+        ax.text(xf + lsq_w + 0.006, 0.059, fname, ha="left", va="center", fontsize=8.9, color="#2B2D2F")
 
-    # Row 2 (lower half of legend bar): Token Representation States
-    ax.text(0.022, 0.028, "表征状态：", ha="left", va="center", fontsize=8.9, weight="bold", color="#334155")
+    # Row 2: Representation Pattern Tokens + Frozen/Trainable Icons (icon directly followed by meaning)
     state_specs = [
-        (0.095, "#78A5CC", "#334155", None, "实心方块：原始嵌入 $e_i$"),
-        (0.305, "white", "#4A7745", "////", "斜线方块：SFG 生成嵌入 $g_i$"),
-        (0.545, "white", "#7D6491", "..", "点纹方块：门控融合嵌入 $\\tilde{e}_i$"),
-        (0.790, ACTIVE_CELL, "#4A6648", None, "绿格：非对称活跃内积 $\\langle g_i, e_j\\rangle$"),
+        (0.030, "#78A5CC", "#334155", None, "原始嵌入 $e_i$"),
+        (0.180, "white", "#4A7745", "////", "SFG 生成嵌入 $g_i$"),
+        (0.365, "white", "#7D6491", "..", "门控融合嵌入 $\\tilde{e}_i$"),
+        (0.550, ACTIVE_CELL, "#4A6648", None, "非对称活跃内积 $\\langle g_i, e_j\\rangle$"),
     ]
     for xs, fc, ec, ht, stxt in state_specs:
         sq = FancyBboxPatch(
@@ -442,7 +486,13 @@ def plot_fig1_architecture():
             facecolor=fc, edgecolor=ec, linewidth=0.8, hatch=ht, zorder=3
         )
         ax.add_patch(sq)
-        ax.text(xs + lsq_w + 0.006, 0.028, stxt, ha="left", va="center", fontsize=8.6, color="#2B2D2F")
+        ax.text(xs + lsq_w + 0.006, 0.028, stxt, ha="left", va="center", fontsize=8.9, color="#2B2D2F")
+
+    # Frozen snowflake & Trainable flame icons in legend Row 2
+    draw_snowflake(ax, 0.775, 0.028, rx=0.0078, aspect=aspect, color="#4E8CC7", lw=1.05)
+    ax.text(0.790, 0.028, "冻结权重", ha="left", va="center", fontsize=8.9, color="#2B2D2F")
+    draw_flame(ax, 0.885, 0.028, rx=0.0068, aspect=aspect)
+    ax.text(0.899, 0.028, "可训练模块", ha="left", va="center", fontsize=8.9, color="#2B2D2F")
 
     fig.savefig(OUT_DIR / "fig1_sfg_paradigms.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)

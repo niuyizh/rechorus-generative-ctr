@@ -15,12 +15,12 @@
 
 ## 1. 研究背景与核心贡献
 
-传统点击率（CTR）预测模型依赖静态字段嵌入之间的显式或隐式特征交互（FM、DeepFM、DCNv2）。ICML 2025 论文 *From Feature Interaction to Feature Generation*［Yin et al.］提出了**监督式特征生成（Supervised Feature Generation, SFG）**范式：由全部原始字段生成语境化表示并与目标嵌入配对解码，全程由点击损失端到端监督。
+传统点击率（CTR）预测模型依赖静态字段嵌入之间的显式或隐式特征交互（FM、DeepFM、DCNv2）。ICML 2025 论文 *From Feature Interaction to Feature Generation* [Yin et al.] 提出了**监督式特征生成（Supervised Feature Generation, SFG）**范式：由全部原始字段生成语境化表示并与目标嵌入配对解码，全程由点击损失端到端监督。
 
 本项目在统一实验框架（ReChorus CTR 管线）下，在 **MovieLens-1M**（988K 训练样本）与 **MIND-Large**（83.4M 真实新闻曝光训练样本）上完成 **60 组 3 种子独立训练 + 18 个检查点逐字段反事实消融与几何诊断**，核心工作包括：
 
 1. **论文复现与解码范式对照**：完整实现论文式非对称上三角解码（`SFGPaperFM`，前缀和线性加速）与统一生成器下的跨骨干对称替换变体（`SFGFM`、`SFGDeepFM`、`SFGDCNv2`），与同任务基线（`FM`、`DeepFM`、`DCNv2`）在相同超参数与 3 随机种子（`0, 1, 2`）下公平对照。
-2. **字段生成效用假说与表示坍缩诊断**：对 18 个已训练检查点执行逐字段反事实还原消融及 SVD 有效秩（Effective Rank）诊断，验证了不同字段生成效用的显著异质性（`Supported`），并揭示 MIND `SFGFM` 的二阶有效秩坍缩现象（`159.59 → 2.18`，二阶池化秩 `0.0`），反驳了「低相关或高有效秩必然提升 CTR」的简化归因。
+2. **字段生成效用假说与表示坍缩诊断**：对 18 个已训练检查点执行逐字段反事实还原消融及 SVD 有效秩（Effective Rank）诊断，验证了不同字段生成效用的显著异质性（`Supported`），并揭示 MIND `SFGFM` 的二阶有效秩坍缩现象（`159.59 → 2.18`，二阶池化秩 `0.0`），反驳了“低相关或高有效秩必然提升 CTR”的简化归因。
 3. **轻量逐样本逐字段自适应门控原型（`UtilitySFG*`）**：仅引入 4,161 个跨字段共享门控参数，端到端融合原始与生成嵌入 $\tilde{e}_i = (1-\alpha_i)e_i + \alpha_i g_i$；完整 3/3 成对实验表明门控能有效修复受损的深层/交叉骨干（在 MovieLens 上 `UtilitySFGDCNv2` 取得全场最高 AUC 与最低 LogLoss），同时明确了其在纯生成已占优的 FM 上的失效边界。
 
 <p align="center">
