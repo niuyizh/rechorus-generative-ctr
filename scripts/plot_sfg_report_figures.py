@@ -330,7 +330,7 @@ def plot_fig1_architecture():
         facecolor=BG_GREEN, edgecolor=BD_GREEN, linestyle="--", linewidth=1.15, zorder=1
     )
     ax.add_patch(mat_box)
-    ax.text(0.493, 0.422, "论文式非对称交互矩阵（SFGPaperFM，$i < j$）",
+    ax.text(0.493, 0.422, "非对称交互矩阵（SFGPaperFM，$i < j$）",
             ha="center", va="center", fontsize=9.6, weight="bold", color="#2B5228", zorder=3)
 
     n_f = 8
@@ -549,7 +549,7 @@ def plot_fig2_main_benchmark():
 
     handles = [
         Patch(facecolor=M_BASE, edgecolor="#4B5054", lw=0.55, label="原始基线（FM / DeepFM / DCNv2）"),
-        Patch(facecolor=M_PAPER, edgecolor="#4B5054", lw=0.55, label="论文式非对称解码（SFGPaperFM）"),
+        Patch(facecolor=M_PAPER, edgecolor="#4B5054", lw=0.55, label="非对称解码（SFGPaperFM）"),
         Patch(facecolor=M_SFG, edgecolor="#4B5054", lw=0.55, label="对称生成替换（SFGFM / SFGDeepFM / SFGDCNv2）"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.005))
