@@ -76,6 +76,7 @@
     ├── SFG_Course_Report.tex      # 完整可编译 XeLaTeX 源码（ctexart + Times New Roman + booktabs）
     ├── SFG_Course_Report.md       # 报告 Markdown 源文件
     ├── SFG_Reproduction.md        # 详细环境配置、数据下载与端到端复现指南
+    ├── Presentation_Notes.md      # 汇报讲解提纲与常见问题整理
     └── figures/                   # 6 张 300-DPI 学术分析图表
 ```
 
