@@ -441,15 +441,15 @@ def build_table2_ablation_html(verdict_path, summary_path):
 
     return (
         '<div id="tab-2" class="table-block">'
-        '<p class="table-caption">表 2　逐字段反事实消融关键统计与高/低效用字段汇总（18 个检查点，3 种子均值）</p>'
+        '<p class="table-caption">表 2　逐字段还原消融关键统计与高/低收益字段汇总（18 个检查点，3 种子均值）</p>'
         '<table class="booktabs"><thead>'
         '<tr>'
         '<th class="left">数据集</th><th>骨干模型</th><th>ΔAUC 跨度</th>'
-        '<th>最高正向效用字段（ΔAUC）</th><th>最低/负向效用字段（ΔAUC）</th><th>平均 ΔLogLoss</th>'
+        '<th>最高正向收益字段（ΔAUC）</th><th>最低/负向收益字段（ΔAUC）</th><th>平均 ΔLogLoss</th>'
         '</tr></thead><tbody>'
         + "".join(rows_html)
         + '</tbody></table>'
-        '<p class="table-note">注：ΔAUC = AUC<sub>full</sub> − AUC<sub>restore</sub>，负值加粗表示还原为原始嵌入后 AUC 反而提升；字段生成效用假说整体判定为 Supported。</p>'
+        '<p class="table-note">注：ΔAUC = AUC<sub>full</sub> − AUC<sub>restore</sub>，正值表示保留该字段生成向量有益，负值加粗表示还原为原始嵌入后 AUC 反而提升。</p>'
         '</div>'
     )
 
@@ -500,7 +500,7 @@ def build_table3_utility_html(u_agg_path, paired_path):
 
     return (
         '<div id="tab-3" class="table-block">'
-        '<p class="table-caption">表 3　轻量门控原型（UtilitySFG）测试表现及同种子成对差值（全部 3/3 种子）</p>'
+        '<p class="table-caption">表 3　轻量门控模型（UtilitySFG）测试表现及同种子成对差值（全部 3/3 种子）</p>'
         '<table class="booktabs"><thead>'
         '<tr class="head-top">'
         '<th class="left" rowspan="2" style="border-bottom:0.75pt solid #000;">数据集</th>'
@@ -658,7 +658,7 @@ def build_latex_source(results_dir, details=None):
 \\setCJKsansfont{{Noto Sans CJK SC}}
 \\linespread{{1.32}}
 
-\\title{{\\textbf{{何时生成胜于交互？}}\\\\[4pt]\\large\\textbf{{点击率预测中监督式特征生成的跨骨干实证与字段效用分析}}}}
+\\title{{\\textbf{{何时生成胜于交互？}}\\\\[4pt]\\large\\textbf{{点击率预测中监督式特征生成的跨骨干实证与字段分析}}}}
 \\author{{{author_line}}}
 \\date{{}}
 
@@ -666,34 +666,34 @@ def build_latex_source(results_dir, details=None):
 \\maketitle
 
 \\begin{{abstract}}
-点击率（CTR）预测需要综合用户、物品与场景多源特征，对同一次曝光下的候选内容估计可靠的点击概率。本文以 ICML 2025 提出的监督式特征生成方法（Supervised Feature Generation, SFG）为研究对象，在 ReChorus 框架中复现非对称 FM 解码（SFGPaperFM），并实现保留原始骨干结构的对称嵌入替换变体（SFGFM、SFGDeepFM、SFGDCNv2）。在 MovieLens-1M 与 MIND-Large 两套框架 CTR 数据集上，以 FM、DeepFM、DCNv2 为同任务基线，全部模型均完成 3 个随机种子（0、1、2）独立训练，以 AUC 与 LogLoss 综合评估排序及概率校准质量。在此基础上，我们进一步开展逐字段反事实消融、表示有效秩与相关性诊断，并提出按样本与字段动态融合原始与生成表示的轻量门控原型（UtilitySFG*）。完整实验表明：特征生成的收益高度依赖骨干结构、解码方式与数据集——对称 SFGFM 在两套数据上均大幅超越 FM 并在 MIND-Large 上取得全场最高 AUC（0.6394）与最低 LogLoss（0.1562），但直接全字段替换会损伤深层与交叉骨干；低相关性或高有效秩不必然带来更好的预测；字段间生成效用存在显著异质性，而仅靠点击损失驱动的共享轻量门控主要对受损深层/交叉骨干起回撤修复作用（在 MovieLens 上 UtilitySFGDCNv2 取得全场最优 0.7906 AUC / 0.5563 LogLoss），在纯生成已占优的 FM 上反而削弱收益。
-
-\\noindent\\textbf{{关键词：}}推荐系统；点击率预测；监督式特征生成；ReChorus；字段反事实消融；自适应门控
+点击率（CTR）预测需要综合用户、物品与上下文特征，估计每次曝光下的点击概率。本文复现并分析了 ICML 2025 目标论文《From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models》（简称 SFG）：在 ReChorus 框架中复现原论文的非对称 FM 解码模型（SFGPaperFM），并设计保持原骨干结构不变的对称嵌入替换模型（SFGFM、SFGDeepFM、SFGDCNv2），与框架原生基线 FM、DeepFM、DCNv2 在 MovieLens-1M 与 MIND-Large 上完成 3 个随机种子（0、1、2）对照。在此基础上，本文补充了原论文未包含的逐字段还原消融与表示有效秩诊断，并提出按样本与字段动态融合原始嵌入与生成向量的轻量门控模型（UtilitySFG）。结果表明：特征生成的效果高度依赖骨干结构、解码方式与数据分布——本文的对称 SFGFM 在两套数据上均显著优于 FM 与非对称 SFGPaperFM，并在 MIND-Large 取得全部模型最优 AUC（0.6394）与 LogLoss（0.1562）；全字段统一替换会损伤深层与交叉骨干；不同字段的生成收益存在明显差异，低相关性或高有效秩不必然带来更好预测；仅增加 4,161 个共享参数的轻量门控在三组受损深层/交叉骨干上实现稳定修复，其中 UtilitySFGDCNv2 在 MovieLens-1M 取得全部模型最优的 0.7906 AUC 与 0.5563 LogLoss。
 \\end{{abstract}}
 
-\\section{{背景与问题}}
-在新闻推荐与信息流分发中，系统受算力与时延限制，通常先从海量物品库召回候选，再由精排模型综合多源特征估计条件点击概率 $P(y=1\\mid u,i,c)$。仅依赖物品热度或平均评分无法区分个体偏好，仅依赖用户和物品 ID 又容易过拟合高频共现；只有把身份、内容属性与上下文时间等稀疏多字段联合建模，才可能让相同物品在不同用户和场景下获得区分度更高的预测。
+\\section{{背景、目标论文理解与本文改进}}
+推荐系统精排阶段需综合用户、物品与曝光上下文等多字段特征，估计条件点击概率 $P(y=1\\mid u,i,c)$。传统 CTR 模型先为各字段学习固定静态嵌入，再以交互网络组合：FM~\\cite{{rendle2010fm}} 以字段对内积建模二阶交互；DeepFM~\\cite{{guo2017deepfm}} 并联深层网络兼顾低阶与高阶非线性；DCNv2~\\cite{{wang2021dcnv2}} 结合显式交叉层与深层分支建模有界高阶交互。三者在 ReChorus 中代表浅层二阶、宽深并联与显式高阶交叉三类主流骨干，构成本文的同任务基线。
 
-传统 CTR 模型先为每个字段学习固定的静态向量（Embedding），再通过显式或隐式交互网络组合它们。FM~\\cite{{rendle2010fm}} 将稀疏类别投影为稠密向量，以字段对内积高效建模二阶交互；DeepFM~\\cite{{guo2017deepfm}} 在 FM 旁并联共享嵌入的深层分支，兼顾低阶与非线性高阶关系；DCNv2~\\cite{{wang2021dcnv2}} 通过显式交叉层与深层分支协同建模有界高阶关系。三者在 ReChorus CTR 任务中代表浅层二阶、宽深并联与显式高阶交叉三类主流骨干，适合用来检验新范式的跨骨干稳健性。
+本文选定 Yin 等人发表于 ICML 2025 的《From Feature Interaction to Feature Generation: A Generative Paradigm of CTR Prediction Models》~\\cite{{yin2025sfg}}（简称 SFG，即参考文献~\\cite{{yin2025sfg}}）作为复现目标。我们对原论文核心思想的理解是：传统方法反复直接使用静态原始嵌入，同一物品在不同用户和场景下输入相同，易导致嵌入维度退化与信息冗余；因此原论文在交互前引入特征生成器，先将当前样本全部原始字段拼接为上下文向量，再为各字段动态生成随用户、物品与时间变化的语境化向量并参与解码，全程仅以点击标签的二元交叉熵（BCE）损失端到端训练，不生成新物品 ID，也不加额外重建损失。
 
-Yin 等人~\\cite{{yin2025sfg}} 指出，传统做法让静态原始嵌入反复交互，易引发维度退化（向量坍缩到低维子空间）与信息冗余。为此，原论文提出“监督式特征生成（SFG）”范式：先由生成器拼接当前样本的全部原始字段，为各字段动态生成随用户、物品与场景变化的语境化向量，再送入解码器交互；全程仅靠点击标签的二元交叉熵（BCE）损失端到端训练，不生成新物品 ID，也不加额外重建损失。然而，该范式落地时仍有三方面局限：其一，原工作依托 FuxiCTR 与广告数据，缺乏在 ReChorus~\\cite{{li2024rechorus2}} 及不同点击分布下对生成器与解码方式的解耦对照，且朴素实现计算开销偏高；其二，全字段“一刀切”替换忽视了部分字段保留原始语义的需求，易损伤深层与交叉骨干；其三，已有工作将提分笼统归因于“降冗余/高有效秩”，缺少单字段因果检验。本文的主要工作与创新点如下：
+在将目标论文~\\cite{{yin2025sfg}} 迁移至 ReChorus~\\cite{{li2024rechorus2}} 框架开展实验时，我们发现原方法存在三方面局限：其一，原工作基于 FuxiCTR 与广告数据，缺少在 ReChorus 及不同稀疏度数据下对生成器与解码方式的拆分对照，且按字段循环实现在大规模数据上耗时偏高；其二，全字段统一替换为生成向量忽视了细粒度字段保留原始语义的需求，在深层与交叉骨干上易导致排序下降；其三，原论文将提分主要归因于降低冗余与缓解维度退化，缺少单字段消融检验。
+
+为清晰区分复现内容与本文扩展，我们在复现目标论文生成器与非对称 FM 解码的基础上，完成了三项独立改进：
 \\begin{{itemize}}
-\\item \\textbf{{跨框架解耦复现与线性加速实现}}：在 ReChorus 中并行实现非对称上三角解码（SFGPaperFM）与保持原骨干不变的对称替换变体（SFGFM、SFGDeepFM、SFGDCNv2），通过单次矩阵乘与前缀和技巧将计算复杂度降至线性 $O(Fd)$，系统揭示特征生成对骨干结构、解码路径与数据稀疏度的依赖规律。
-\\item \\textbf{{提出“字段生成效用假说”并拆解真实机理}}：设计冻结权重的逐字段反事实消融与 SVD 有效秩诊断，直接定位出拖累精度的负效用字段，并查明 MIND SFGFM 消融近零背后的“二阶交互坍缩”真相，用实证反例纠正“低相关或高有效秩必然提分”的简单归因。
-\\item \\textbf{{提出轻量逐样本逐字段门控（UtilitySFG）}}：针对全字段生成在深层与交叉骨干上的排序退化，仅增加 4,161 个跨字段共享参数动态混合原始与生成表示，在全部三组受损深层/交叉骨干上实现显著修复，其中 UtilitySFGDCNv2 在 MovieLens-1M 上取得全场最优（0.7906 AUC / 0.5563 LogLoss）。
+\\item \\textbf{{对称替换对照与线性加速实现}}：除复现原论文非对称上三角 FM 解码（SFGPaperFM）外，我们设计保持原骨干不变的对称替换模型（SFGFM、SFGDeepFM、SFGDCNv2）以拆解生成器在不同骨干上的迁移效应；工程上通过单次矩阵乘与前缀和运算将复杂度降至线性 $O(Fd)$。
+\\item \\textbf{{逐字段还原消融与表示有效秩诊断（原论文未包含）}}：冻结已训练权重，单次仅将单个字段还原为原始嵌入，结合 SVD 有效秩与相关性分析，定量检验单字段生成收益并揭示模型在不同数据分布下的真实机制。
+\\item \\textbf{{轻量逐样本逐字段门控模型（UtilitySFG，本文提出）}}：仅增加 4,161 个跨字段共享参数动态融合原始嵌入与生成向量，在全部三组受损深层与交叉骨干上实现显著修复，其中 UtilitySFGDCNv2 在 MovieLens-1M 上取得全部模型最优表现（0.7906 AUC / 0.5563 LogLoss）。
 \\end{{itemize}}
 
-\\section{{技术原理与具体实现方法}}
-\\subsection{{监督式特征生成器与高效矩阵实现}}
-令一条曝光记录包含 $F$ 个输入字段，原始嵌入矩阵记为 $E=[e_1,e_2,\\dots,e_F]^\\top\\in\\mathbb{{R}}^{{F\\times d}}$（单字段维度 $d$）。工程实现中，用户/物品 ID 及离散类别字段通过嵌入表查表获得，连续时间特征（如归一化日期 \\texttt{{c\\_day\\_f}}）经线性层映射到相同维度 $d$；随后将全部 $F$ 个字段按固定顺序拼接为样本级上下文向量 $x=[e_1;e_2;\\dots;e_F]\\in\\mathbb{{R}}^{{Fd}}$。生成器为每个字段 $i$ 分配投影矩阵 $W_i\\in\\mathbb{{R}}^{{d\\times Fd}}$，按式~\\eqref{{eq:gen}} 生成语境化特征向量：
+\\section{{技术原理、复现实现与改进方法}}
+\\subsection{{原论文核心原理与生成器实现（复现部分）}}
+令一条曝光记录含 $F$ 个输入字段，原始嵌入矩阵为 $E=[e_1,e_2,\\dots,e_F]^\\top\\in\\mathbb{{R}}^{{F\\times d}}$（单字段维度 $d$）。类别与 ID 字段由独立嵌入表查表获得，连续时间特征（归一化日期 \\texttt{{c\\_day\\_f}}）经线性层映射至维度 $d$，全部字段按固定顺序拼接为上下文向量 $x=[e_1;e_2;\\dots;e_F]\\in\\mathbb{{R}}^{{Fd}}$。依据目标论文~\\cite{{yin2025sfg}}，生成器为字段 $i$ 分配投影矩阵 $W_i\\in\\mathbb{{R}}^{{d\\times Fd}}$，按式~\\eqref{{eq:gen}} 生成语境化向量：
 \\begin{{equation}}
 \\label{{eq:gen}}
 g_i = \\gamma\\,\\mathrm{{ReLU}}(W_i x), \\quad i=1,2,\\dots,F
 \\end{{equation}}
-从 FuxiCTR 迁移到 ReChorus 并面对 8,300 万级训练样本的 MIND-Large 时，如果按字段循环做 $F$ 次小矩阵乘法，GPU 并行利用率低、训练耗时成倍拉长。我们的 \\texttt{{SFGGenerator}} 将全部 $W_i$ 纵向合并为单个无偏置线性层 \\texttt{{Linear(Fd, Fd, bias=False)}}，一次矩阵乘法后再重排回 $F\\times d$ 并施加 ReLU 激活与缩放因子 $\\gamma$，与逐字段投影严格等价。实验中固定 $F=8$、$d=64$、$\\gamma=1.0$，生成层共 $512\\times 512=262,144$ 个参数。由于 $x$ 汇集了当前样本的全部用户、物品与时间上下文，同一部电影或同一条新闻面对不同用户和时段时，都会动态生成不同的表示。
+面对含 8,300 万训练样本的 MIND-Large，若按字段循环做 $F$ 次小矩阵乘法，GPU 利用率低且训练耗时明显拉长。我们在 \\texttt{{SFGGenerator}} 中将全部 $W_i$ 合并为单个无偏置线性层 \\texttt{{Linear(Fd, Fd, bias=False)}}，单次矩阵乘后重排为 $F\\times d$ 再施加 ReLU 与缩放因子 $\\gamma$，数值与逐字段投影严格等价。实验统一固定 $F=8$、$d=64$、$\\gamma=1.0$，生成层共 $512\\times 512=262,144$ 个参数。因 $x$ 涵盖样本全部上下文，同一物品在不同用户与时段下可获得差异化表征。
 
-\\subsection{{四类对照解码架构与前缀和加速}}
-为把生成器本身、解码方式与字段融合策略的影响彻底拆开，我们在 ReChorus 中并行实现了四类结构，整体框架如图~\\ref{{fig:paradigms}} 所示。
+\\subsection{{解码架构：原论文非对称复现与本文对称替换}}
+为明确区分生成器本身、解码方式与字段融合策略的影响，我们在 ReChorus 中并行实现四类模型，整体结构如图~\\ref{{fig:paradigms}} 所示。
 
 \\begin{{figure}}[htbp]
 \\centering
@@ -702,50 +702,52 @@ g_i = \\gamma\\,\\mathrm{{ReLU}}(W_i x), \\quad i=1,2,\\dots,F
 \\label{{fig:paradigms}}
 \\end{{figure}}
 
-第一类为框架原生基线 FM、DeepFM、DCNv2，直接把原始嵌入 $E$ 送入骨干。第二类为非对称上三角解码 SFGPaperFM：对所有字段对 $i<j$ 累加生成源向量 $g_i$ 与原始目标嵌入 $e_j$ 的内积（见图~\\ref{{fig:paradigms}}(a) 右下非对称交互矩阵），并保留原始一阶线性项与全局偏置，按式~\\eqref{{eq:paperfm}} 计算预测 logit：
+\\textbf{{第一类为框架原生基线（对照组）}}：直接采用 ReChorus 原生 FM、DeepFM、DCNv2，以原始嵌入 $E$ 作为输入。
+
+\\textbf{{第二类为原论文非对称上三角解码（复现部分，SFGPaperFM）}}：遵循目标论文~\\cite{{yin2025sfg}} 官方代码 GE4Rec 的 FM 解码公式，对所有 $i<j$ 累加生成源向量 $g_i$ 与原始目标嵌入 $e_j$ 的内积（见图~\\ref{{fig:paradigms}}(a) 右下非对称矩阵），并保留原始一阶项与偏置，按式~\\eqref{{eq:paperfm}} 计算 logit：
 \\begin{{equation}}
 \\label{{eq:paperfm}}
 \\hat{{y}}_{{\\mathrm{{PaperFM}}}} = w_0 + \\sum_{{i=1}}^{{F}} w_i + \\sum_{{1\\le i<j\\le F}} \\langle g_i, e_j\\rangle
 \\end{{equation}}
-字段顺序沿用 ReChorus 输入顺序，与官方 GE4Rec 的上三角配对一致。若直接双重循环枚举全部 $F(F-1)/2$ 个字段对，计算复杂度为 $O(F^2 d)$，在大规模数据上显存和耗时都很高。实现中我们先对生成矩阵 $G$ 沿字段维做前缀和 $S_j=\\sum_{{i=1}}^{{j-1}} g_i$（\\texttt{{cumsum}}），再与目标嵌入 $e_2$ 至 $e_F$ 逐元素相乘求和，将复杂度降到线性 $O(Fd)$，且结果与逐对求和完全一致。
+字段顺序沿用 ReChorus 输入顺序。若双重循环枚举全部 $F(F-1)/2$ 个字段对，复杂度为 $O(F^2 d)$；实现中我们对生成矩阵 $G$ 沿字段维做前缀和 $S_j=\\sum_{{i=1}}^{{j-1}} g_i$（\\texttt{{cumsum}}），再与 $e_2$ 至 $e_F$ 逐元素相乘求和，复杂度降至 $O(Fd)$ 且数值严格等价。
 
-第三类为对称嵌入替换变体：SFGFM 将生成向量送入 FM 二阶池化项 $\\frac{{1}}{{2}}[(\\sum_i g_i)^2-\\sum_i g_i^2]$ 并保留原始一阶项；SFGDeepFM 将生成向量同时送入 FM 二阶分支与并联深层 MLP（保留原始一阶项）；SFGDCNv2 将展平后的生成向量送入显式交叉层与深层网络。相较于改写特定骨干内部的逐层交互算子，该组变体保持原有骨干结构与超参数不变，只在输入端统一替换为生成表示，从而公平比较生成器在不同骨干上的迁移效果，并作为后续逐字段消融的直接对象。第四类为轻量自适应门控变体 UtilitySFGFM、UtilitySFGDeepFM、UtilitySFGDCNv2（见图~\\ref{{fig:paradigms}}(b)），针对全字段替换在部分字段和深层骨干上的掉点问题，在生成器与骨干之间加入动态融合门控，具体设计见第~2.3 节。
+\\textbf{{第三类为对称嵌入替换变体（本文对照设计，SFGFM、SFGDeepFM、SFGDCNv2）}}：复用相同 $512\\times 512$ 生成器，但将全部字段输入对称替换为生成向量并保持原骨干结构与超参数不变：SFGFM 将生成向量送入标准 FM 二阶项 $\\frac{{1}}{{2}}[(\\sum_i g_i)^2-\\sum_i g_i^2]$ 并保留原始一阶项；SFGDeepFM 将其同步送入 FM 二阶分支与并联深层 MLP（保留原始一阶项）；SFGDCNv2 将其展平后送入显式交叉层与深层网络。相较于改写特定骨干内部的逐层解码算子，这一受控设计便于直接比较生成器在不同骨干上的迁移表现，也为逐字段消融提供统一接口。
 
-\\subsection{{字段效用评估、表示诊断与轻量门控（UtilitySFG）}}
-针对全字段生成在不同骨干上表现分化的问题，我们提出\\textbf{{字段生成效用假说（Generation Utility Hypothesis）}}：在已训练好的生成式 CTR 模型中，不同字段从特征生成中获得的收益并不一样，部分字段直接保留原始嵌入反而更优。围绕这一假说，我们构建了三套配套分析与改进方法：
+\\textbf{{第四类为轻量自适应门控变体（本文改进模型，UtilitySFG*）}}：针对全字段替换在部分字段与深层骨干上的退化，在生成器与骨干之间插入动态字段融合门控（见图~\\ref{{fig:paradigms}}(b)），具体设计见第~2.3 节。
 
-\\textbf{{逐字段反事实消融。}}在已收敛的对称替换模型上冻结全部权重（不重新训练，见图~\\ref{{fig:paradigms}}(b) 上半），保持生成器的输入 $x$ 和其余 $F-1$ 个生成字段不变，每次只把送入骨干的第 $k$ 个字段悄悄从生成向量 $g_k$ 换回原始嵌入 $e_k$，按式~\\eqref{{eq:ablation}} 观察测试指标的变化：
+\\subsection{{本文扩展与改进方法：逐字段还原消融、表示诊断与轻量门控（创新部分）}}
+本节介绍原论文~\\cite{{yin2025sfg}} 未包含的三项独立扩展与改进方法。主实验显示全字段替换会损伤深层与交叉骨干，由此我们进一步检验：同一模型中各字段从特征生成获得的收益是否一致，部分字段保留原始嵌入是否更优。
+
+\\textbf{{逐字段还原消融。}}在已收敛的对称替换检查点上冻结全部参数（不重新训练，见图~\\ref{{fig:paradigms}}(b) 上半），保持生成器输入 $x$ 与其余 $F-1$ 个生成字段不变，单次仅将送入骨干的第 $k$ 个字段由 $g_k$ 还原为原始嵌入 $e_k$，按式~\\eqref{{eq:ablation}} 度量单字段生成收益：
 \\begin{{equation}}
 \\label{{eq:ablation}}
 \\Delta\\mathrm{{AUC}}_k = \\mathrm{{AUC}}_{{\\mathrm{{full}}}} - \\mathrm{{AUC}}_{{\\mathrm{{restore}}(k)}}, \\quad
 \\Delta\\mathrm{{LogLoss}}_k = \\mathrm{{LogLoss}}_{{\\mathrm{{restore}}(k)}} - \\mathrm{{LogLoss}}_{{\\mathrm{{full}}}}
 \\end{{equation}}
-若两者为正，说明把该字段换回原始嵌入会导致掉分，即“生成该字段是有利的”；若为负，则说明还原为原始嵌入反而提分，即该字段被生成“改坏了”。这种做法完全排除了重新训练带来的随机波动，能直接揪出高贡献字段和负效用字段。
+两者为正表明生成该字段带来正向收益；为负则说明还原为原始嵌入效果更优，即特征生成削弱了该字段表达。冻结权重排除了重训随机性，可直接识别高收益与受损字段。
 
-\\textbf{{表示几何与有效秩诊断。}}为检验“降冗余/高有效秩必然提分”的既有解释，我们在测试批次采集原始嵌入、生成嵌入及骨干中间张量（至多 65,536 条样本，取至多 4,096 条中心化样本做奇异值分解 SVD），以归一化奇异值 $p_r=\\sigma_r/\\sum_m\\sigma_m$ 的熵指数 $\\exp(-\\sum_r p_r\\log p_r)$ 计算\\textbf{{有效秩}}——直观反映表示向量实际利用了多少个独立维度，有效秩越低说明表示越坍缩——同时计算同一样本下原始与生成表示的余弦相似度与展平 Pearson 相关系数。
+\\textbf{{表示有效秩与相关性诊断。}}为检验原论文“降冗余与缓解维度退化驱动提分”的解释，我们在测试批次采集原始嵌入、生成嵌入及骨干中间张量（至多 65,536 条样本，取至多 4,096 条中心化样本做 SVD），以归一化奇异值 $p_r=\\sigma_r/\\sum_m\\sigma_m$ 的香农熵指数 $\\exp(-\\sum_r p_r\\log p_r)$ 计算\\textbf{{有效秩}}（直观衡量向量实际占用的独立维度数量，越低说明表示越集中于低维子空间），并计算原始与生成表示的余弦相似度及展平 Pearson 相关系数。
 
-\\textbf{{轻量逐样本逐字段门控（UtilitySFG）。}}既然全字段“一刀切”替换可能损伤部分字段，我们设计 \\texttt{{UtilitySFGGenerator}}（见图~\\ref{{fig:paradigms}}(b) 下半），让模型按需决定每个字段该多大程度依赖生成表示：将每个样本第 $i$ 个字段的原始嵌入 $e_i$ 与生成嵌入 $g_i$ 拼成 $2d=128$ 维向量，送入跨字段共享的两层轻量 MLP（\\texttt{{Linear(128, 32) -> ReLU -> Linear(32, 1) -> Sigmoid}}）输出门控权重 $\\alpha_i\\in(0,1)$，再按式~\\eqref{{eq:gate}} 做线性插值融合后送入骨干：
+\\textbf{{轻量逐样本逐字段门控（UtilitySFG）。}}为允许模型按需保留原始嵌入，我们设计 \\texttt{{UtilitySFGGenerator}}（见图~\\ref{{fig:paradigms}}(b) 下半）：将每样本第 $i$ 个字段的原始嵌入 $e_i$ 与生成向量 $g_i$ 拼接为 $2d=128$ 维输入，经跨字段共享的两层轻量 MLP（\\texttt{{Linear(128, 32) -> ReLU -> Linear(32, 1) -> Sigmoid}}）输出门控权重 $\\alpha_i\\in(0,1)$，再按式~\\eqref{{eq:gate}} 线性插值融合后送入原骨干：
 \\begin{{equation}}
 \\label{{eq:gate}}
 \\alpha_i = \\sigma(\\mathrm{{MLP}}([e_i; g_i])), \\quad \\tilde{{e}}_i = (1-\\alpha_i)e_i + \\alpha_i g_i
 \\end{{equation}}
-所有字段共享同一套门控权重，总共只多出 $128\\times 32+32+32\\times 1+1=4,161$ 个参数（不到生成层参数的 1.6\\%），就能在每次曝光中动态权衡“采用生成特征”还是“回退原始嵌入”。
+全部字段共享一套门控参数，仅增 $128\\times 32+32+32\\times 1+1=4,161$ 个参数（不足生成层的 1.6\\%），即可按样本与字段动态权衡生成表示与原始嵌入。
 
 \\subsection{{ReChorus 框架集成与端到端训练}}
-代码架构上，我们以模块化混入类 \\texttt{{SFGBase}} 与 \\texttt{{UtilitySFGBase}} 复用 ReChorus 原生 \\texttt{{FMBase}}、\\texttt{{WideDeepBase}} 与 \\texttt{{DCNv2Base}} 的骨干实现，并统一继承 \\texttt{{ContextCTRModel}}，无缝对接框架的 \\texttt{{ContextReader}} 数据流与 \\texttt{{CTRRunner}} 训练评估流程。前向传播遵循“原始查表/线性投影 $\\to$ 生成器 $\\to$（可选）门控融合 $\\to$ CTR 骨干 $\\to$ Sigmoid 输出”的统一接口；损失函数采用逐样本二元交叉熵 $-[y\\log p+(1-y)\\log(1-p)]$ 的均值，端到端联合更新嵌入表、生成层、门控层与骨干参数。训练全程不向生成器泄露标签或测试样本，统一按验证集 AUC 挑选最佳检查点并在固定权重上评估测试集。
+工程上参照 ReChorus 架构，以模块化混入类 \\texttt{{SFGBase}} 与 \\texttt{{UtilitySFGBase}} 分别封装生成器与门控，通过 Python 多继承直接复用原生 \\texttt{{FMBase}}、\\texttt{{WideDeepBase}}（DeepFM 的直接父类）与 \\texttt{{DCNv2Base}}，统一继承 \\texttt{{ContextCTRModel}} 并无缝接入 \\texttt{{ContextReader}} 与 \\texttt{{CTRRunner}}，不修改原生基线代码。前向传播遵循“嵌入查表/线性投影 $\\to$ 生成器 $\\to$（可选）门控融合 $\\to$ CTR 骨干 $\\to$ Sigmoid 输出”，以逐样本二元交叉熵 $-[y\\log p+(1-y)\\log(1-p)]$ 的均值端到端联合更新全部参数。全程无标签或测试样本泄露，按验证集 AUC 选取最佳检查点并在固定权重上评估测试集。
 
 \\section{{实验设计与结果分析}}
 \\subsection{{数据集与实验设置}}
-两套数据均来自 ReChorus 随附 CTR 预处理流程，并脚本化以保证可复现。MovieLens-1M~\\cite{{harper2015ml}} 原始为 1--5 分显式评分，按框架约定将 $\\ge 4$ 分记为正例、其余为负例，不从未评分电影补采负样本；过滤频次小于 5 的实体后，按日期跨度的 80\\% 与 90\\% 切分 train、dev、test，并过滤测试中训练未见的实体，得训练 988,826、验证 5,425、测试 5,224 条。输入含用户与电影 ID、类型、标题编码及日期（连续浮点）、小时、星期和时段 8 个字段，反映评分二值化任务的迁移特性。
+两套数据均基于 ReChorus 内置 CTR 流程脚本化构建。MovieLens-1M~\\cite{{harper2015ml}} 原始为 1--5 分电影评分，按框架约定将 $\\ge 4$ 分记为正例、其余为负例（不补采负样本）；过滤频次小于 5 的实体并按日期跨度 80\\%/90\\% 切分、过滤未见实体后，得训练 988,826、验证 5,425、测试 5,224 条，含用户/电影 ID、类型、标题及日期（连续浮点）、小时、星期、时段 8 个字段。MIND-Large~\\cite{{wu2020mind}} 读取官方有标签档案并保留真实新闻点击标签，迭代过滤低频实体后以前六天（日序号 $\\le 5$）为训练集，后续按时间与会话切分验证/测试集并过滤未见实体，得训练 83,396,057、验证 6,059,142、测试 5,649,538 条，仅将电影类型与标题替换为新闻主类别与子类别。两套数据分别代表正例稠密的评分二值化场景与近亿级高稀疏真实点击场景，均考察已见实体的时间外推，不涵盖冷启动。
 
-MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将新闻曝光列表拆成候选级记录并保留原始点击标签。迭代过滤低频实体后，以日序号 $\\le 5$（前六天）为训练集，后续曝光按时间与会话划分为验证与测试集，同样过滤训练未见实体，得训练 83,396,057、验证 6,059,142、测试 5,649,538 条。新闻主类别与子类别替代电影类型与标题，其余字段同上。两组均考察已见实体条件下的时间外推，不涵盖冷启动评估。
+所有对照保持骨干配置与超参数完全一致，不因加入生成器单独调参。优化器为 Adam，批大小 1024，上限 200 轮，早停耐心值 10。MovieLens 学习率 0.001、权重衰减 0.0001；MIND 上 FM/DeepFM 学习率 0.0005、DCNv2 为 0.002，权重衰减 0。DeepFM 深层宽度分别为 $[512,128]$ 与 $[512,64]$（dropout 0.2）；DCNv2 均为三层 256 深层与三层交叉，分别采用并联全秩与堆叠混合交叉。全部主实验（42 次）与门控实验（18 次）均固定随机种子 0、1、2，完成 3/3 独立运行并报告均值与样本标准差。
 
-所有对照保持骨干配置与训练超参数一致，不因加入生成器单独调参。优化器为 Adam，训练与评估批大小 1024，上限 200 轮，早停耐心值 10。MovieLens 学习率 0.001、权重衰减 0.0001；MIND 上 FM/DeepFM 学习率 0.0005、DCNv2 为 0.002，权重衰减 0。DeepFM 深层宽度分别为 $[512,128]$ 与 $[512,64]$（dropout 0.2）；DCNv2 深层均为三层 256、三层交叉，两套数据分别用并联全秩与堆叠混合交叉。全部主实验与扩展门控实验均固定随机种子 0、1、2，完成 3/3 独立运行并报告均值与样本标准差。
+评估指标选用 AUC 与 LogLoss。CTR 精排中，AUC 对输出 logit 的任意严格单调缩放不变，主要度量全局正负样本对排序区分度；而实际点击率预估与出价同样依赖概率校准精度，LogLoss 直接衡量概率分布偏差并对高置信度误判施加更重惩罚。此外，LogLoss 绝对量级受正例先验比例影响，MovieLens-1M 与低点击率的 MIND-Large 天然处于不同区间。
 
-评估指标选用 AUC 与 LogLoss。在 CTR 精排场景中，AUC 对模型输出 logit 的任意严格单调缩放保持不变，仅刻画全局正负样本对的相对排序区分度；而实际排序出价与点击率预估同样依赖预测概率的准确校准，LogLoss 直接度量概率分布偏差并对高置信度误判施加更重惩罚。同时，LogLoss 的绝对量级取决于数据集正例先验比例，评分二值化后的 MovieLens-1M 与低点击率的 MIND-Large 天然处于不同区间。
-
-\\subsection{{主实验与解码范式对比}}
-表~\\ref{{tab:main}} 汇总了 7 个主实验模型在两套数据集上全部 3 个随机种子的测试表现（均值 $\\pm$ 样本标准差），图~\\ref{{fig:main}} 展示跨骨干与跨数据集的指标分布。
+\\subsection{{主实验：原论文复现与跨骨干对比}}
+表~\\ref{{tab:main}} 汇总了 3 个原生基线、原论文非对称复现模型（SFGPaperFM）与本文 3 个对称替换模型在两套数据上的 3 种子测试表现，图~\\ref{{fig:main}} 展示跨骨干与跨数据集分布。
 
 \\begin{{table}}[htbp]
 \\centering
@@ -770,9 +772,9 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 \\label{{fig:main}}
 \\end{{figure}}
 
-综合表~\\ref{{tab:main}} 与图~\\ref{{fig:main}} 可以发现，对称替换组在不同骨干上出现了明显的“冰火两重天”。在 MovieLens 上，SFGFM 相对 FM 的 AUC 大幅提高 $+0.0249$、LogLoss 降低 $-0.3105$，SFGDeepFM 相对 DeepFM 也同步提升（$+0.0137$ AUC / $-0.0452$ LogLoss），但 SFGDCNv2 虽拿下了最低 LogLoss（0.5578），AUC 却下滑了 $-0.0050$。到了更稀疏的 MIND 上，这种分化进一步放大：SFGFM 以 0.6394 AUC（$+0.0124$）和 0.1562 LogLoss 拿下全场最优且跨种子极稳（std 仅 0.0009 / 0.0002）；相比之下，SFGDeepFM 与 SFGDCNv2 的 AUC 分别掉了 $-0.0078$ 与 $-0.0115$，仅 LogLoss 有所改善。这说明无差别的全字段替换对浅层 FM 最友好，但容易干扰原本就擅长高阶交互的深层与交叉骨干。
+综合表~\\ref{{tab:main}} 与图~\\ref{{fig:main}} 可见，对称替换模型在不同复杂度骨干上明显分化。MovieLens-1M 上，SFGFM 相对 FM 提升 $+0.0249$ AUC、降低 $-0.3105$ LogLoss，SFGDeepFM 相对 DeepFM 亦同步提升（$+0.0137$ AUC / $-0.0452$ LogLoss），但 SFGDCNv2 虽将 LogLoss 降至主实验最低（0.5578），AUC 却下降 $-0.0050$。MIND-Large 上这一分化进一步放大：SFGFM 以 0.6394 AUC（$+0.0124$）与 0.1562 LogLoss 取得全场最优且方差极小（std 仅 0.0009 / 0.0002）；相比之下，SFGDeepFM 与 SFGDCNv2 的 AUC 分别下降 $-0.0078$ 与 $-0.0115$，仅 LogLoss 改善。这表明全字段生成能有效补强浅层 FM，但对已具备强高阶交互能力的深层与交叉骨干，全字段直接替换容易干扰原有特征建模。
 
-进一步把同一个生成器下的非对称与对称 FM 解码放在一起对比，图~\\ref{{fig:fm}} 展示了 FM、SFGPaperFM 与 SFGFM 在两套数据上的逐种子成对轨迹。MovieLens-1M 上，非对称解码完成 3/3 组成对种子：相较 FM，AUC 差 $+0.0143$，LogLoss 差 $-0.2559$；相较 SFGFM，AUC 差 $-0.0106$，LogLoss 差 $+0.0546$。MIND-Large 上，相较 FM，AUC 差 $-0.0143$，LogLoss 差 $-0.0052$；相较 SFGFM，AUC 差 $-0.0267$，LogLoss 差 $+0.0267$。令人意外的是，二者共用完全相同的 $512\\times 512$ 生成器和超参数，在 MIND 上却走向相反方向：SFGPaperFM 三个种子全部弱于 FM（平均 $-0.0143$ AUC），而 SFGFM 稳定大幅领先。原因在于交互两侧的尺度不对称：非对称解码只对上三角左侧经过 ReLU（强制非负），右侧却保留了正负不限的原始嵌入，交互幅值受字段排列顺序和原始尺度影响很大；MIND 极其稀疏且单轮就达到最佳验证 AUC，这种单侧替换很容易引发梯度失配，而对称替换让乘积两侧处于相同尺度，更容易稳定收敛。
+进一步对比同一生成器下原论文非对称解码（SFGPaperFM）与本文对称替换（SFGFM），图~\\ref{{fig:fm}} 给出 FM 家族三种模型的逐种子成对轨迹。MovieLens-1M 上，非对称解码完成 3/3 组成对种子：相较 FM，AUC 差 $+0.0143$，LogLoss 差 $-0.2559$；相较 SFGFM，AUC 差 $-0.0106$，LogLoss 差 $+0.0546$。MIND-Large 上，相较 FM，AUC 差 $-0.0143$，LogLoss 差 $-0.0052$；相较 SFGFM，AUC 差 $-0.0267$，LogLoss 差 $+0.0267$。二者共享相同 $512\\times 512$ 生成器与训练协议，在 MIND-Large 上却走势相反：SFGPaperFM 三个种子均弱于原生 FM（平均 $-0.0143$ AUC），而对称 SFGFM 稳定占优（高于 SFGPaperFM $+0.0267$ AUC）。原因在于交互两侧的数值分布与尺度不匹配：非对称解码仅对上三角左侧施加 ReLU（输出非负），右侧保留正负不限的原始嵌入，幅值受字段顺序与原始尺度影响较大；在 MIND 高稀疏、单轮即达验证最优的条件下，单侧替换更易发生梯度失配，而对称替换使交互两侧同源同尺度，优化更为稳定。
 
 \\begin{{figure}}[htbp]
 \\centering
@@ -781,17 +783,17 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 \\label{{fig:fm}}
 \\end{{figure}}
 
-\\subsection{{逐字段反事实消融分析}}
-面对主实验中深层与交叉骨干的掉点，我们没有盲目调参硬凑指标，而是依据第~2.3 节式~\\eqref{{eq:ablation}} 在全部 18 个对称替换检查点（2 数据集 $\\times$ 3 骨干 $\\times$ 3 种子）上做冻结权重的逐字段反事实消融，逐一排查哪些字段受益、哪些字段受损。表~\\ref{{tab:ablation}} 汇总 6 组配置的极值与跨度，图~\\ref{{fig:ablation}} 展示各字段的 $\\Delta\\mathrm{{AUC}}$ 分布。
+\\subsection{{本文扩展分析一：逐字段还原消融}}
+针对深层与交叉骨干的 AUC 下降，我们按第~2.3 节式~\\eqref{{eq:ablation}} 在全部 18 个对称替换检查点（2 数据集 $\\times$ 3 骨干 $\\times$ 3 种子）上执行冻结权重的逐字段还原消融。表~\\ref{{tab:ablation}} 汇总 6 组配置的极值与跨度，图~\\ref{{fig:ablation}} 展示各字段 $\\Delta\\mathrm{{AUC}}$ 分布。
 
 \\begin{{table}}[htbp]
 \\centering
-\\caption{{逐字段反事实消融关键统计与高/低效用字段汇总（18 个检查点，3 种子均值）}}
+\\caption{{逐字段还原消融关键统计与高/低收益字段汇总（18 个检查点，3 种子均值）}}
 \\label{{tab:ablation}}
 \\scriptsize
 \\begin{{tabular}}{{llcccc}}
 \\toprule
-数据集 & 骨干模型 & $\\Delta$AUC 跨度 & 最高正向效用字段（$\\Delta$AUC） & 最低/负向效用字段（$\\Delta$AUC） & 平均 $\\Delta$LogLoss \\\\
+数据集 & 骨干模型 & $\\Delta$AUC 跨度 & 最高正向收益字段（$\\Delta$AUC） & 最低/负向收益字段（$\\Delta$AUC） & 平均 $\\Delta$LogLoss \\\\
 \\midrule
 {chr(10).join(t2_lines)}
 \\bottomrule
@@ -801,14 +803,14 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 \\begin{{figure}}[htbp]
 \\centering
 \\includegraphics[width=0.98\\linewidth]{{figures/fig4_field_ablation.png}}
-\\caption{{逐字段反事实消融：将单个生成字段还原为原始嵌入后的 $\\Delta\\mathrm{{AUC}}$（3 种子均值 $\\pm$ 标准差）。}}
+\\caption{{逐字段还原消融：将单个生成字段还原为原始嵌入后的 $\\Delta\\mathrm{{AUC}}$（3 种子均值 $\\pm$ 标准差）。}}
 \\label{{fig:ablation}}
 \\end{{figure}}
 
-表~\\ref{{tab:ablation}} 与图~\\ref{{fig:ablation}} 清晰印证了字段效用的显著差异。在 MIND 上，SFGDeepFM 各字段的 $\\Delta\\mathrm{{AUC}}$ 跨度达 0.0310，其中 \\texttt{{user\\_id}} 受益最大（$+0.0290$），而还原 \\texttt{{c\\_hour\\_c}} 时两项均值反而略有改善；在 SFGDCNv2 中，还原 \\texttt{{item\\_id}} 会导致 AUC 下降 0.0109，但只要把新闻子类别 \\texttt{{i\\_subcategory\\_c}} 换回原始嵌入，三组种子都会一致提分（平均 $+0.0066$ AUC、$-0.0027$ LogLoss），说明生成操作确实破坏了部分细粒度类别特征。在 MovieLens 上，连续日期 \\texttt{{c\\_day\\_f}} 扰动最大（SFGFM 下 $\\Delta\\mathrm{{AUC}}=+0.1541$），因连续投影与生成向量幅值不同，这一跌幅混杂了尺度失配与语境损失。与此同时，我们还遇到一个颇为反常的现象：MIND SFGFM 还原任意单个字段时，AUC 变化只有 $2.5\\times 10^{{-7}}$ 量级，乍看几乎像是消融“没有生效”。
+表~\\ref{{tab:ablation}} 与图~\\ref{{fig:ablation}} 显示各字段生成收益存在显著差异。MIND-Large 上，SFGDeepFM 字段平均 $\\Delta\\mathrm{{AUC}}$ 跨度达 0.0310，\\texttt{{user\\_id}} 收益最高（$+0.0290$），而还原 \\texttt{{c\\_hour\\_c}} 时两项均值均略改善；SFGDCNv2 中还原 \\texttt{{item\\_id}} 使 AUC 降 0.0109，但将新闻子类别 \\texttt{{i\\_subcategory\\_c}} 单独还原为原始嵌入后，三组种子一致提升 AUC（平均 $+0.0066$）并降低 LogLoss（$-0.0027$），说明全字段生成削弱了部分细粒度类别特征的表达。MovieLens-1M 上连续日期 \\texttt{{c\\_day\\_f}} 扰动最大（SFGFM 下 $\\Delta\\mathrm{{AUC}}=+0.1541$），因连续投影与生成向量幅值不同，该跌幅混杂了尺度失配与语境损失。与此同时，MIND SFGFM 呈现近零消融现象：还原任意单个字段的 AUC 变化仅约 $2.5\\times 10^{{-7}}$。
 
-\\subsection{{表示几何与有效秩诊断}}
-为了查明 MIND SFGFM 消融近零的真正原因，并检验原论文“降冗余/高有效秩提分”的解释，我们按第~2.3 节方法统计了各模型的有效秩与原始-生成相关性，结果如图~\\ref{{fig:repr}} 所示。
+\\subsection{{本文扩展分析二：表示有效秩与相关性诊断}}
+为查明 MIND SFGFM 近零消融的原因并检验原论文“降冗余与高有效秩驱动提分”的解释，按第~2.3 节方法统计有效秩与原始-生成相关性，结果如图~\\ref{{fig:repr}} 所示。
 
 \\begin{{figure}}[htbp]
 \\centering
@@ -817,14 +819,14 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 \\label{{fig:repr}}
 \\end{{figure}}
 
-图~\\ref{{fig:repr}}(a) 直接解开了这一谜团：MIND SFGFM 并没有让表示变得更丰富，恰恰相反，其生成嵌入的整体有效秩从 159.59 骤降到了 2.18，FM 二阶池化张量的有效秩更是降到了 0.0。换句话说，面对高噪声的新闻点击数据，该模型实质上主动压扁并“静默”了容易过拟合的二阶交互分支，主要靠稳健的原始一阶项拿下了全场最高 AUC 与最低 LogLoss；既然其余字段的生成向量都趋近于零，单独把其中一个字段换回原始嵌入也无法拼出有效乘积，这才导致逐字段消融几乎为零。结合图~\\ref{{fig:repr}}(b)，全部 6 组模型的原始-生成相关性都接近零（绝对值小于 0.04），但主实验 $\\Delta\\mathrm{{AUC}}$ 有升有降；MIND SFGDCNv2 的有效秩甚至从 91.46 升至 98.97，AUC 却掉了 $-0.0115$。这些反例证明，低相关性或高有效秩并不能直接等同于更好的预测效果。
+图~\\ref{{fig:repr}}(a) 揭示了 MIND SFGFM 的机制：生成嵌入整体有效秩从 159.59 骤降至 2.18，FM 二阶池化张量有效秩降至 0.0。这说明面对高噪声新闻点击数据，SFGFM 实质上静默了易过拟合的二阶交互，主要依靠稳健的原始一阶项取得最高 AUC 与最低 LogLoss；由于其余字段生成向量近零，单独还原一个字段无法形成有效乘积，导致逐字段消融近零。结合图~\\ref{{fig:repr}}(b)，全部 6 组模型的原始-生成相关性均近零（绝对值小于 0.04），但 $\\Delta\\mathrm{{AUC}}$ 有正有负；MIND SFGDCNv2 有效秩由 91.46 升至 98.97，AUC 却降 $-0.0115$。这些反例证明，低相关性或高有效秩不能直接作为预测性能提升的充分依据。
 
-\\subsection{{轻量门控原型（UtilitySFG）验证}}
-既然反事实消融已经定位出负效用字段，我们进一步按第~2.3 节式~\\eqref{{eq:gate}} 在全部 6 个场景（全部 3/3 种子）上训练了轻量门控模型 UtilitySFG，检验自动动态混合能否修复受损骨干。表~\\ref{{tab:utility}} 与图~\\ref{{fig:utility}} 展示了完整对比。
+\\subsection{{本文创新验证：轻量门控模型（UtilitySFG）对比实验}}
+基于逐字段还原消融的发现，我们按第~2.3 节式~\\eqref{{eq:gate}} 在全部 6 个场景（3/3 种子）上训练本文提出的轻量门控模型 UtilitySFG。表~\\ref{{tab:utility}} 与图~\\ref{{fig:utility}} 展示其相对无门控 SFG 与原生基线的完整对比。
 
 \\begin{{table}}[htbp]
 \\centering
-\\caption{{轻量门控原型（UtilitySFG）测试表现及同种子成对差值（全部 3/3 种子）}}
+\\caption{{轻量门控模型（UtilitySFG）测试表现及同种子成对差值（全部 3/3 种子）}}
 \\label{{tab:utility}}
 \\scriptsize
 \\begin{{tabular}}{{llcccccc}}
@@ -845,12 +847,12 @@ MIND-Large~\\cite{{wu2020mind}} 读取官方有标签训练和验证档案，将
 \\label{{fig:utility}}
 \\end{{figure}}
 
-结合表~\\ref{{tab:utility}} 与图~\\ref{{fig:utility}}(a)--(d) 可以看到规律清晰的双向分化。一方面，在所有被无门控 SFG 拖累的深层与交叉骨干上，门控都起到了显著的修复作用：在 MIND 上，UtilitySFGDCNv2 相对 SFGDCNv2 提升了 $+0.01007$ AUC（$0.6174\\to 0.6275$，三组全正，重新逼近基线 0.6289），UtilitySFGDeepFM 提升了 $+0.00613$ AUC（$0.6203\\to 0.6265$，三组全正，且 LogLoss 0.1785 显著优于基线 0.1976）；在 MovieLens 上，UtilitySFGDCNv2 双指标同步改善（$+0.00523$ AUC、$-0.00150$ LogLoss），以 \\textbf{{0.7906 AUC 和 0.5563 LogLoss}} 超越原始 DCNv2 基线（0.7904 / 0.5676）并拿下 MovieLens 全场最优。另一方面，在纯生成原本就大幅领先的 FM 与 ML DeepFM 上，门控反而带来了退步：两套数据上的 UtilitySFGFM 分别下降 $-0.02137$ 与 $-0.01320$ AUC 且 LogLoss 变差。我们诚实分析这一边界：跨字段共享的极小门控仅靠最终点击损失监督，很难同时兼顾连续日期与稀疏 ID 等不同量纲的字段，因此在高复杂度骨干里更像一把有效的“回撤安全阀”，而在浅层 FM 里则干扰了原本的隐式正则化效果。
+结合表~\\ref{{tab:utility}} 与图~\\ref{{fig:utility}}(a)--(d) 可见，跨数据集结果呈现规律的双向分化。一方面，在全部三组被无门控 SFG 损伤的深层与交叉骨干上，门控均实现了显著修复：MIND-Large 上 UtilitySFGDCNv2 相对 SFGDCNv2 提升 $+0.01007$ AUC（$0.6174\\to 0.6275$，三组全正，逼近基线 0.6289），UtilitySFGDeepFM 提升 $+0.00613$ AUC（$0.6203\\to 0.6265$，三组全正，且 LogLoss 0.1785 显著优于基线 0.1976）；MovieLens-1M 上 UtilitySFGDCNv2 双指标改善（$+0.00523$ AUC、$-0.00150$ LogLoss），以 \\textbf{{0.7906 AUC 与 0.5563 LogLoss}} 超越原生 DCNv2（0.7904 / 0.5676）取得全场最优。另一方面，在纯生成已占优的 FM 与 MovieLens DeepFM 上，门控反而降低性能：两套数据上的 UtilitySFGFM 分别下降 $-0.02137$ 与 $-0.01320$ AUC 且 LogLoss 恶化。这表明仅靠点击损失训练跨字段共享的小型门控，难以同时适配连续日期与稀疏 ID 等不同量纲字段；在高复杂度骨干中它起到了明显的回退保护作用，而在浅层 FM 中则破坏了原本的隐式正则化效应。
 
 \\section{{结论与局限}}
-本文在 ReChorus 中完成了监督式特征生成范式的完整移植、三类同任务基线对照（42 次主实验）、逐字段反事实消融、表示几何诊断及轻量门控探索（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，对称 SFGFM 跨数据集稳定优于 FM 并在 MIND 上获全场最佳，非对称 SFGPaperFM 在 MovieLens 获益但在 MIND 退化，直接全字段替换会损伤 MIND 上的深层与交叉骨干；（2）\\textbf{{字段生成效用假说获得支持（Supported）}}，多组模型下字段边际效用差异显著，且表示诊断查明了 MIND SFGFM 消融近零背后的二阶坍缩机理，驳斥了“低相关或高有效秩必然提分”的简单归因；（3）共享轻量门控 UtilitySFG 在三组受损深层/交叉骨干上有效拉回 AUC（UtilitySFGDCNv2 取得 MovieLens 全场最优），但在纯生成已占优的 FM 上失效。
+本文在 ReChorus 中完成了目标论文~\\cite{{yin2025sfg}}（SFG）的复现与三类同任务基线对照（42 次主实验），并补充了原论文未包含的逐字段还原消融、表示有效秩诊断与轻量自适应门控验证（18 次扩展实验）。核心结论如下：（1）特征生成的效果强依赖骨干与解码方式，本文对称 SFGFM 在两套数据上均显著优于原生 FM 及非对称 SFGPaperFM 并取得 MIND-Large 全场最优，但全字段替换会损伤深层与交叉骨干；（2）逐字段还原消融证实不同字段生成收益差异显著（如 MIND SFGDCNv2 还原 \\texttt{{i\\_subcategory\\_c}} 一致提分），有效秩诊断则揭示了 MIND SFGFM 静默高噪声二阶交互的机制，表明低相关性或高有效秩不必然带来更好预测；（3）本文轻量门控 UtilitySFG 仅增 4,161 参数便在三组受损深层/交叉骨干上有效拉回 AUC（UtilitySFGDCNv2 取得 MovieLens-1M 全场最优），但在纯生成已占优的 FM 上存在适用边界。
 
-主要局限在于 MovieLens 评分代理标签与真实点击的语义差距、两套数据均过滤未见实体而无法评估冷启动、三组种子对高方差项估计有限，以及单字段还原未做等范数控制。后续可针对门控失效边界，引入字段专属门控与范数归一化先验实现选择性生成，并补做等范数替换、联合消融与冷启动分桶评测。
+主要局限在于 MovieLens 评分代理标签与真实点击的语义差距、两套数据过滤未见实体未评估冷启动、三组种子对高方差项估计有限，以及单字段还原未做等范数控制。后续可将共享门控升级为字段专属门控并引入范数归一化先验，并补充等范数替换、多字段联合消融与冷启动评测。
 
 \\section{{小组分工与开源代码}}
 {credits_tex}
@@ -985,16 +987,10 @@ def render(args):
     body = markdown.markdown(rest, extensions=["tables"])
     # Style abstract cleanly like a journal/conference paper
     body = re.sub(
-        r"<h2>摘要</h2>\s*(<p>.*?</p>)\s*(<p><strong>关键词：</strong>.*?</p>)",
-        r'<div class="abstract-box"><p><strong>摘　要：</strong>' + r'\1'.replace("<p>", "") + r'\2</div>',
+        r"<h2>摘要</h2>\s*<p>(.*?)</p>",
+        r'<div class="abstract-box"><p><strong>摘　要：</strong>\1</p></div>',
         body,
         flags=re.S,
-    )
-    # Fix minor regex capture replacement cleanly
-    body = re.sub(
-        r'<div class="abstract-box"><p><strong>摘　要：</strong><p>',
-        r'<div class="abstract-box"><p><strong>摘　要：</strong>',
-        body,
     )
     body = body.replace("<ol>", '<ol class="refs">')
 

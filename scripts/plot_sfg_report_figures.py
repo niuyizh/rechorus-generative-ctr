@@ -395,7 +395,7 @@ def plot_fig1_architecture():
         facecolor="white", edgecolor="#D4B48C", linewidth=1.0, zorder=1
     )
     ax.add_patch(ab_box)
-    ax.text(0.838, 0.900, "1. 逐字段反事实消融",
+    ax.text(0.838, 0.900, "1. 逐字段还原消融",
             ha="center", va="center", fontsize=10.2, weight="bold", color="#7A4B1E")
     draw_snowflake(ax, 0.946, 0.900, rx=0.0092, aspect=aspect, color="#4E8CC7", lw=1.15)
     ax.text(0.848, 0.858, "单次仅将第 $k$ 字段还原为原始 $e_k$",
@@ -411,7 +411,7 @@ def plot_fig1_architecture():
         fontsize=9.1, weight="bold", color="#C0564B", ha="center"
     )
     draw_box(ax, 0.738, 0.614, 0.220, 0.084,
-             "反事实边际效用评估\n$\\Delta\\mathrm{AUC}_k = \\mathrm{AUC}_{\\mathrm{full}} - \\mathrm{AUC}_{\\mathrm{restore}(k)}$\n正：生成有益 | 负：原始更优",
+             "单字段生成收益评估\n$\\Delta\\mathrm{AUC}_k = \\mathrm{AUC}_{\\mathrm{full}} - \\mathrm{AUC}_{\\mathrm{restore}(k)}$\n正：生成有益 | 负：原始更优",
              fc="#FDF6EE", ec="#CFA06E", lw=0.9, fontsize=8.6)
     draw_arrow(ax, 0.848, 0.772, 0.848, 0.708, "#8C6239", lw=1.05)
 
